@@ -106,6 +106,11 @@ export function geminiLR(assessment: string, signs: number, challenge: boolean, 
   // Voices, measured in FISHY's evaluation (60 clips sent to Gemini): "likely AI" ×2.2, a clean
   // reading ×0.8. Gemini hears cloned voices less reliably than it sees edited pictures.
   if (kind === 'voice') return assessment === 'likely_ai' ? Math.min(3, 2 * 1.2 ** Math.max(0, signs - 1)) : assessment === 'no_clear_signs' ? 0.8 : 1;
+  // Pictures, measured on Synthbuster+ (150 Gemini readings, originals and WhatsApp-style JPEGs):
+  // "likely AI" for 31 of 75 fakes and 0 of 75 real photos (LR+ ≥ 5 at the 95% bound), a clean
+  // reading ×0.6. Capped at 8, so Gemini alone stays "Suspect": "Fishy" needs a second sign.
+  if (kind === 'picture' && assessment === 'likely_ai') return Math.min(8, 5 * 1.3 ** Math.max(0, signs - 1));
+  if (kind === 'picture' && assessment === 'no_clear_signs') return 0.6;
   // GOTCHA (Mittal et al. 2024): hand occlusion degraded live deepfakes most (~91%), but human
   // judges reached AUC 0.886 overall, and newer tools occlude better: 12, not 30.
   if ((assessment === 'likely_ai' || assessment === 'likely_edited') && challenge) return 12;

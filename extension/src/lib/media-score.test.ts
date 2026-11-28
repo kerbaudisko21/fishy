@@ -21,19 +21,19 @@ const expected = (...lrs: number[]) => {
 
 describe('the FISHY score: odds multiplied by each sign', () => {
   it('starts from the prior and multiplies by each sign’s likelihood ratio', () => {
-    // An AI label (×60) and Gemini seeing nothing (×0.7): 0.176 × 60 × 0.7 = 7.4 → 88%.
+    // An AI label (×60) and Gemini seeing nothing in a picture (×0.6, measured): 0.176 × 60 × 0.6 = 6.4 → 86%.
     const s = scoreMedia(item({ facts: { aiLabel: 'Content Credentials say it was made by AI' }, gemini: g('no_clear_signs', 0) }));
-    expect(s.score).toBe(expected(60, 0.7));
-    expect(s.score).toBe(88);
+    expect(s.score).toBe(expected(60, 0.6));
+    expect(s.score).toBe(86);
     expect(s.band).toBe('high');
     expect(s.reasons[0]).toBe('Content Credentials say it was made by AI.');
     expect(s.factors[0].lr).toBe(60);
   });
 
   it('counts Gemini once, more with each sign it can point to, and shows the other signs as detail', () => {
-    // Gemini as a detector: LR+ ≈ 3 (Jia et al. 2024), so on its own it is worth a closer look, not a verdict.
+    // Gemini on pictures: LR+ 5, more with each sign, capped at 8: on its own a closer look, not a verdict.
     const s = scoreMedia(item({ gemini: g('likely_ai', 3) }));
-    expect(s.score).toBe(expected(3 * 1.3 ** 2));
+    expect(s.score).toBe(expected(8));
     expect(s.band).toBe('some');
     expect(s.reasons).toEqual(['Gemini saw: Sign 1 (here).', 'Gemini saw: Sign 2 (here).', 'Gemini saw: Sign 3 (here).']);
     expect(s.factors.filter((f) => f.lr !== undefined)).toHaveLength(1);
@@ -43,7 +43,7 @@ describe('the FISHY score: odds multiplied by each sign', () => {
   it('keeps "hard to tell" and "no clear signs" low; signs that are pointed at raise it', () => {
     expect(scoreMedia(item({ gemini: g('unclear', 0) })).band).toBe('low');
     expect(scoreMedia(item({ gemini: g('unclear', 4) })).band).toBe('some');
-    expect(scoreMedia(item({ gemini: g('no_clear_signs', 0) }))).toMatchObject({ score: expected(0.7), band: 'low' });
+    expect(scoreMedia(item({ gemini: g('no_clear_signs', 0) }))).toMatchObject({ score: expected(0.6), band: 'low' });
   });
 
   it('a photo editor alone is a small step (editing photos is normal)', () => {
@@ -79,7 +79,9 @@ describe('the FISHY score: odds multiplied by each sign', () => {
 
   it('weighs Gemini less for voices, as measured', () => {
     expect(geminiLR('likely_ai', 1, false, 'voice')).toBe(2);
-    expect(geminiLR('likely_ai', 1, false, 'picture')).toBe(3);
+    expect(geminiLR('likely_ai', 1, false, 'picture')).toBe(5);
+    expect(geminiLR('likely_ai', 9, false, 'picture')).toBe(8);
+    expect(geminiLR('likely_ai', 1, false, 'site')).toBe(3);
     expect(geminiLR('no_clear_signs', 0, false, 'voice')).toBe(0.8);
   });
 });
@@ -102,7 +104,7 @@ describe('the laptop’s own measurements in the score', () => {
   });
   it('one strong pixel hint against a clean Gemini reading is worth a closer look, not a verdict', () => {
     const s = scoreMedia({ ...base, kind: 'picture', gemini: { assessment: 'no_clear_signs', signs: [], source: 'on_device', model: 'gemini-nano' }, forensics: { hints: [{ id: 'thumbnail', strength: 2, text: 'The camera preview doesn’t match.' }], rows: [] } });
-    expect(s.score).toBe(expected(8, 0.7));
+    expect(s.score).toBe(expected(8, 0.6));
     expect(s.band).toBe('some');
     expect(s.reasons[0]).toMatch(/preview/);
   });

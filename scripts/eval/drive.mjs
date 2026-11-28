@@ -29,7 +29,7 @@ const walk = (dir, corpus) => {
     }
   }
 };
-if (set === 'pictures') walk(join(dataDir, 'pictures'), 'synthbuster');
+if (set === 'pictures') walk(join(dataDir, 'pictures'), process.env.SET_NAME ?? 'synthbuster');
 else for (const corpus of readdirSync(join(dataDir, 'voice'))) if (statSync(join(dataDir, 'voice', corpus)).isDirectory()) walk(join(dataDir, 'voice', corpus), corpus);
 // GEMINI_PER_CLASS=n also asks Gemini about n real and n fake files per dataset, spread evenly over
 // the sources (generators / attacks), in a fixed order. GEMINI_ONLY=1 keeps just those files.
