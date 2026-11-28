@@ -11,7 +11,7 @@ export interface SeedInput {
 }
 
 export interface SeedOutput {
-  /** Readable by the panel: suppliers on record, without any phone number. */
+  /** Readable by the panel: the suppliers' names and real domains, nothing else. */
   directoryPublic: Record<string, { type: 'supplier' } & Omit<Supplier, 'id'>>;
   /** Document ID to entry. */
   knownBad: Record<string, KnownBadEntry>;
@@ -19,10 +19,7 @@ export interface SeedOutput {
 
 export function buildSeed({ suppliers, knownBad }: SeedInput): SeedOutput {
   const output: SeedOutput = { directoryPublic: {}, knownBad: {} };
-  for (const { id, ...supplier } of suppliers) {
-    // No phone numbers: FISHY no longer calls anyone.
-    output.directoryPublic[id] = { type: 'supplier', ...supplier, contact: { ...supplier.contact, phoneMasked: '' } };
-  }
+  for (const { id, name, domain } of suppliers) output.directoryPublic[id] = { type: 'supplier', name, domain };
   for (const entry of knownBad) output.knownBad[`${entry.kind}:${entry.value}`] = { ...entry };
   return output;
 }

@@ -67,38 +67,3 @@ export function useTextSwap(text: string) {
   }, [text, shown]);
   return { ref, shown };
 }
-
-/**
- * Error state shake: call `shake()` on a wrong answer. The `.t-input` element shakes, and
- * `.is-error` on it and its `.t-input-wrap` holds for --revert-hold, then fades back.
- */
-export function useErrorShake() {
-  const wrap = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLDivElement>(null);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  const clear = () => {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-    wrap.current?.classList.remove('is-error');
-    input.current?.classList.remove('is-error');
-  };
-
-  const shake = () => {
-    const w = wrap.current;
-    const i = input.current;
-    if (!w || !i) return;
-    clear();
-    w.classList.add('is-error');
-    i.classList.add('is-error');
-    i.classList.remove('is-shaking');
-    void i.offsetWidth; // replay the shake from rest
-    i.classList.add('is-shaking');
-    const shakeMs = ms('--shake-dur-a', 80) * 2 + ms('--shake-dur-b', 60) * 2;
-    timers.current.push(window.setTimeout(() => i.classList.remove('is-shaking'), shakeMs + 20));
-    timers.current.push(window.setTimeout(clear, shakeMs + ms('--revert-hold', 3000)));
-  };
-
-  return { wrap, input, shake, clear };
-}

@@ -111,17 +111,17 @@ export function qrLab(data: string | null, suppliers: Array<{ name: string; doma
     const who = [q.merchant, q.city].filter(Boolean).join(', ') || 'an unnamed merchant';
     const amount = q.amount ? ` for ${q.currency ?? ''} ${q.amount}`.replace('  ', ' ') : '';
     // Name check, in the style of the EU's Verification of Payee (Oct 2025): Match, Close match or
-    // No match against the suppliers on record. A close match (one or two letters off) is the
+    // No match against the known suppliers. A close match (one or two letters off) is the
     // look-alike case. Bank Indonesia's advice: check the merchant name before paying.
     const name = nameCheck(q.merchant, suppliers);
-    const hints: ForensicHint[] = name.result === 'close' ? [{ id: 'qr_name_close', strength: 2, text: `The payment QR code pays “${q.merchant}”, close to but not the same as ${name.supplier} on record.` }] : [];
+    const hints: ForensicHint[] = name.result === 'close' ? [{ id: 'qr_name_close', strength: 2, text: `The payment QR code pays “${q.merchant}”, close to but not the same as ${name.supplier}, a known supplier.` }] : [];
     if (!q.checksumOk) hints.push({ id: 'qr_checksum', strength: 2, text: 'The payment QR code’s checksum is wrong: it was changed after it was made, as when the merchant is swapped.' });
     return {
       hints,
       rows: [
         { ok: true, title: 'Payment QR code', detail: `Pays ${who}${amount}. Check this is who you mean to pay.` },
         { ok: q.checksumOk, title: q.checksumOk ? 'Its checksum is right' : 'Its checksum is wrong', detail: q.checksumOk ? 'A real code can still pay a scammer: check the name' : 'The code was edited after it was made' },
-        ...(name.result === 'match' ? [{ ok: true, title: 'Name check: match', detail: `Same name as ${name.supplier} on record` }] : name.result === 'close' ? [{ ok: false, title: 'Name check: close match', detail: `Close to ${name.supplier} on record, but not the same: a look-alike?` }] : []),
+        ...(name.result === 'match' ? [{ ok: true, title: 'Name check: match', detail: `Same name as ${name.supplier}, a known supplier` }] : name.result === 'close' ? [{ ok: false, title: 'Name check: close match', detail: `Close to ${name.supplier}, a known supplier, but not the same: a look-alike?` }] : []),
       ],
       measured: `A payment QR code in it pays ${who}${amount}${q.checksumOk ? '' : '; its checksum is wrong'}.`,
     };
@@ -169,7 +169,7 @@ const edits = (a: string, b: string) => {
   return row[b.length];
 };
 
-/** Match, close match (1–2 letters off, a look-alike) or none, against the suppliers on record. */
+/** Match, close match (1–2 letters off, a look-alike) or none, against the known suppliers. */
 export function nameCheck(merchant: string | undefined, suppliers: Array<{ name: string }>): { result: 'match' | 'close' | 'none'; supplier?: string } {
   const m = normaliseName(merchant ?? '');
   if (m.length < 4) return { result: 'none' };

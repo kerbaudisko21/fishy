@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { DEFAULT_RULES } from '../../extension/src/lib/rules/engine.ts';
 import { mergeParameters } from '../remote-config-merge.ts';
 
 const OTHER_APP = {
@@ -54,8 +55,9 @@ test('the live template is not changed in place', () => {
   assert.deepEqual(live, OTHER_APP);
 });
 
-test('the template file in the repo holds the three parameters the side panel reads', () => {
-  const file = JSON.parse(readFileSync(new URL('../../remoteconfig.template.json', import.meta.url), 'utf8')) as { parameters: Record<string, unknown> };
+test('the template file in the repo holds the parameter the side panel reads, equal to the built-in rules', () => {
+  const file = JSON.parse(readFileSync(new URL('../../remoteconfig.template.json', import.meta.url), 'utf8')) as { parameters: Record<string, { defaultValue: { value: string } }> };
 
-  assert.deepEqual(Object.keys(file.parameters).sort(), ['gmail_selectors', 'meet_caption_selectors', 'scam_rules']);
+  assert.deepEqual(Object.keys(file.parameters).sort(), ['scam_rules']);
+  assert.deepEqual(JSON.parse(file.parameters.scam_rules?.defaultValue.value ?? '{}'), DEFAULT_RULES);
 });

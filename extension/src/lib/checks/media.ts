@@ -31,7 +31,7 @@ export interface PictureFacts {
 
 /**
  * What a match is called on screen. A file's data is matched against product names, but the name
- * itself is not shown: FISHY's screens carry no third-party names. The invoice check does the
+ * itself is not shown: FISHY's screens carry no third-party names. The PDF check does the
  * same when it says "an online PDF editor".
  */
 const AI_TOOL = 'an AI image generator';

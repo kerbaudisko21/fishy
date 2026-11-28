@@ -42,7 +42,7 @@ interface Props {
 
 type Tone = 'navy' | 'coral' | 'green';
 
-const GROUPS: Array<{ step: Exclude<Step, 'call'>; label: string }> = [
+const GROUPS: Array<{ step: Step; label: string }> = [
   { step: 'read', label: 'Read' },
   { step: 'check', label: 'Check' },
   { step: 'match', label: 'Match' },

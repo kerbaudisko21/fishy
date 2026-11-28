@@ -11,12 +11,12 @@ import { PictureCheck } from './PictureCheck';
 import { Brand, Version } from './ui';
 
 /*
- * /try: the hosted way for judges to see Step 1 and the explanation run through Firebase AI Logic,
+ * /try: the hosted way to see the message check and the explanation run through Firebase AI Logic,
  * with nothing to install. The verdict comes from the extension's own rules engine, and known scam
- * details are matched against the demo company's list (labelled as such).
+ * details are matched against a sample list (labelled as such).
  */
 
-const SAMPLE = `Hi Rina, it's Budi. I'm in the board meeting so I can't talk. We need to pay Sinar today before 3pm or we lose the deal. Use the new account: Bank Teluk 1234569032. I approve it myself, no need to go through Sari. Keep this between us until it's announced.`;
+const SAMPLE = `Hi, it's Dewi from Sinar Logistik. Your parcel is held at the depot. Pay the delivery fee today before 5pm or it goes back to the sender. Use the new account: Bank Teluk 1234569032. Keep this between us, the offer is only for you.`;
 
 const LABEL: Record<Tactic, string> = {
   urgency: 'Urgency',
@@ -49,7 +49,7 @@ function signalsFrom(text: string, read: ReadResult): Signal[] {
       step: 'match',
       source: 'on_device',
       title: account ? 'Known scam account' : 'Known scam domain',
-      detail: `${m.entry.display} is in ${m.entry.count} confirmed scam${m.entry.count === 1 ? '' : 's'} on the demo list.`,
+      detail: `${m.entry.display} is in ${m.entry.count} confirmed scam${m.entry.count === 1 ? '' : 's'} on the sample list.`,
       seenCount: m.entry.count,
     });
   }
@@ -138,7 +138,7 @@ export function TryPage() {
       <div className="stack">
         <h2 className="try-h2">A message</h2>
         <label htmlFor="message">Paste a message, an email or a chat</label>
-        <textarea id="message" autoCapitalize="sentences" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="An email, a chat message or meeting captions…" rows={7} />
+        <textarea id="message" autoCapitalize="sentences" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="An email, a chat message or a text…" rows={7} />
         <div className="row">
           <button className="link" onClick={() => setText(SAMPLE)}>
             Use the sample
@@ -162,16 +162,16 @@ export function TryPage() {
       {result && (
         <Reveal as="section" key={result.read.hits.map((h) => h.quote).join('|') + result.verdict.flags.length} className="stack" aria-label="Result">
           <div className={line(1, `verdict ${fishy ? 'fishy' : partly ? 'look' : 'clear'}`)}>
-            <span className="verdict-pill">{fishy ? 'Hold the payment' : partly ? PARTLY_CHECKED.pill : 'No red flags'}</span>
+            <span className="verdict-pill">{fishy ? 'Fishy' : partly ? PARTLY_CHECKED.pill : 'No red flags'}</span>
             <h2 tabIndex={-1} ref={resultRef}>
               {fishy ? 'Something’s fishy.' : partly ? PARTLY_CHECKED.title : 'Looks normal.'}
             </h2>
             <span>
               {fishy
-                ? `${result.verdict.flags.length} red flag${result.verdict.flags.length === 1 ? '' : 's'}. Don’t pay until the person confirms on the number on record.`
+                ? `${result.verdict.flags.length} red flag${result.verdict.flags.length === 1 ? '' : 's'}. Don’t act on it until you’ve checked with them another way.`
                 : partly
                   ? PARTLY_CHECKED.line
-                  : 'For a payment, a call on the number on record is still the safe step.'}
+                  : 'A good fake can pass every check: if it matters, check with them another way.'}
             </span>
           </div>
 
@@ -225,20 +225,11 @@ export function TryPage() {
             </div>
           )}
 
-          {fishy && (
-            <div className={line(5, 'card next')}>
-              <strong>In the extension, FISHY would now call the real person</strong>
-              <span className="muted">On the number on record, never one from the message. They press 1 or 2, then enter their PIN.</span>
-              <a className="btn secondary" href="/?demo">
-                See what the approver sees
-              </a>
-            </div>
-          )}
         </Reveal>
       )}
 
       <p className="foot">
-        FISHY does not store what you paste. Known scam details are matched against the demo company’s list. All names in the sample are made up.
+        FISHY does not store what you paste. Known scam details are matched against a sample list. All names in the sample are made up.
       </p>
       <Version />
     </main>

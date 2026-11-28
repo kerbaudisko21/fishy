@@ -8,7 +8,7 @@ import { Verdict } from './Verdict';
 // the keyword list ran, "No clear signs" would be a false all-clear.
 
 const nothing = () => {};
-const CLEAR: VerdictT = { level: 'clear', flags: [], patterns: [], callAdvised: true };
+const CLEAR: VerdictT = { level: 'clear', flags: [], patterns: [] };
 
 function result(readerFailed: boolean) {
   return renderToStaticMarkup(

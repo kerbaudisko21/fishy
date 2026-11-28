@@ -7,21 +7,19 @@ const flag = (title: string, detail: string): Signal => ({ kind: 'pressure_tacti
 const fishy: Verdict = {
   level: 'fishy',
   flags: [
-    flag('Bank account changed', 'Bank Teluk 1234567890 differs from the last 6 payments'),
+    flag('Known scam account', 'Bank Teluk 1234567890 is in 2 confirmed scams'),
     flag('Pressure in the request', 'Urgency and secrecy'),
-    flag('Known scam account', 'Seen in 2 confirmed scams'),
-    flag('Look-alike sender', 'sinar-abadi.co vs sinarabadi.co.id'),
+    flag('Signs the picture was edited', 'The total is in another font'),
+    flag('Copies a supplier’s address', 'sinar-abadi.co vs sinarabadi.co.id'),
   ],
-  patterns: ['Vendor bank change'],
-  callAdvised: true,
+  patterns: ['Pressure scam: urgent and secret'],
 };
 
 describe('explainPrompt', () => {
-  it('carries the flags, the pattern and the context', () => {
-    const p = explainPrompt(fishy, { askedBy: 'Budi (CFO)', amount: 'Rp 1,250,000,000' });
-    expect(p).toContain('- Bank account changed:');
-    expect(p).toContain('Vendor bank change');
-    expect(p).toContain('Asked by: Budi (CFO).');
+  it('carries the flags and the pattern', () => {
+    const p = explainPrompt(fishy);
+    expect(p).toContain('- Known scam account:');
+    expect(p).toContain('Pressure scam: urgent and secret');
   });
 
   it('never carries a full account number', () => {
@@ -32,7 +30,7 @@ describe('explainPrompt', () => {
 describe('templateExplanation', () => {
   it('names the top three flags and counts the rest', () => {
     const t = templateExplanation(fishy);
-    expect(t).toContain('4 red flags: bank account changed, pressure in the request and known scam account, plus 1 more.');
+    expect(t).toContain('4 red flags: known scam account, pressure in the request and signs the picture was edited, plus 1 more.');
     expect(t).toContain('check with them another way');
   });
 

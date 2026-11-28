@@ -1,34 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { decide, DEFAULT_RULES, mergeRules, type RulesConfig } from './engine';
-import { DEMO_SIGNALS } from '../../demo/fixtures';
 import { mediaSignals } from '../pipeline';
 import type { MediaCheck, Signal } from '../types';
 
+// A neutral case: a pressuring message with a link to a known scam domain, and a picture Gemini doubts.
+const SIGNALS: Signal[] = [
+  { kind: 'pressure_tactics', step: 'read', source: 'on_device', title: 'Pressure in the request', detail: 'Urgency and secrecy in the text.', strength: 2 },
+  { kind: 'known_bad_domain', step: 'match', source: 'on_device', title: 'Known scam domain', detail: 'sinar-logistik.co is in 1 confirmed scam.', seenCount: 1 },
+  { kind: 'picture_signs', step: 'check', source: 'cloud', title: 'Signs the picture was edited', detail: 'The total is in another font (bottom right). A sign, not proof.', strength: 3 },
+];
+
 describe('decide', () => {
-  it('flags the demo fake-CFO request as fishy, with all six red flags', () => {
-    const v = decide(DEMO_SIGNALS);
+  it('flags a pressuring message with a known scam link and a doubted picture as fishy, with every flag', () => {
+    const v = decide(SIGNALS);
     expect(v.level).toBe('fishy');
-    expect(v.flags).toHaveLength(6);
-    expect(v.patterns).toContain('Vendor bank change');
+    expect(v.flags).toHaveLength(3);
+    expect(v.patterns).toContain('Pressure scam: urgent and secret');
   });
 
   it('gives the same verdict for the same signals in any order (R2)', () => {
-    const a = decide(DEMO_SIGNALS);
-    const b = decide([...DEMO_SIGNALS].reverse());
+    const a = decide(SIGNALS);
+    const b = decide([...SIGNALS].reverse());
     expect(b).toEqual(a);
   });
 
-  it('treats a changed bank account as fishy on its own (R4)', () => {
-    const only: Signal[] = [
-      { kind: 'bank_account_changed', step: 'check', source: 'on_device', title: 'Bank account changed', detail: '' },
-    ];
+  it('treats a known scam account as fishy on its own', () => {
+    const only: Signal[] = [{ kind: 'known_bad_account', step: 'match', source: 'on_device', title: 'Known scam account', detail: '', seenCount: 1 }];
     expect(decide(only).level).toBe('fishy');
   });
 
-  it('does not call a request fishy on a voice score alone', () => {
-    const only: Signal[] = [
-      { kind: 'voice_score', step: 'check', source: 'cloud', title: 'Voice likely synthetic', detail: '', score: 0.87 },
-    ];
+  it('does not call a check fishy on one weak sign alone', () => {
+    const only: Signal[] = [{ kind: 'voice_artifacts', step: 'check', source: 'on_device', title: 'Odd measurements in the voice', detail: '', strength: 1 }];
     expect(decide(only).level).toBe('clear');
   });
 
@@ -40,8 +42,8 @@ describe('decide', () => {
     expect(decide(pressure(3)).level).toBe('fishy');
   });
 
-  it('always advises a call-back, even when clear', () => {
-    expect(decide([]).callAdvised).toBe(true);
+  it('never tells anyone to rely on details "on record"', () => {
+    for (const p of DEFAULT_RULES.patterns) expect(`${p.action ?? ''} ${(p.signs ?? []).join(' ')}`).not.toMatch(/on record/);
   });
 
   describe('pictures, documents and voices', () => {
@@ -96,7 +98,8 @@ describe('what kind of scam (media)', () => {
 
 describe('Remote Config on top of the built-in rules', () => {
   it('an older deployed config keeps the media signals switched on', () => {
-    const old = { version: 14, alwaysFishy: ['bank_account_changed'], weights: { pressure_tactics: 2 }, threshold: 3, patterns: [{ name: 'Vendor bank change', requires: ['bank_account_changed'] }] } as Partial<RulesConfig>;
+    // Signals the extension no longer knows (from the old payment checks) are carried but never match.
+    const old = { version: 14, alwaysFishy: ['bank_account_changed'], weights: { pressure_tactics: 2 }, threshold: 3, patterns: [{ name: 'Vendor bank change', requires: ['bank_account_changed'] }] } as unknown as Partial<RulesConfig>;
     const r = mergeRules(old);
     expect(r.version).toBe(14);
     expect(r.weights.pressure_tactics).toBe(2);
@@ -104,5 +107,6 @@ describe('Remote Config on top of the built-in rules', () => {
     expect(r.alwaysFishy).toContain('ai_label');
     expect(r.patterns.filter((p) => p.name === 'Vendor bank change')).toHaveLength(1);
     expect(r.patterns.map((p) => p.name)).toContain('Cloned voice');
+    expect(decide([{ kind: 'pressure_tactics', step: 'read', source: 'on_device', title: '', detail: '', strength: 1 }], r).patterns).not.toContain('Vendor bank change');
   });
 });

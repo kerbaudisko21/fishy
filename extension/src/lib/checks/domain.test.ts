@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { core, diffParts, findLookalike, registrable } from './domain';
+import { core, findLookalike, registrable } from './domain';
 
 const known = [{ domain: 'sinarlogistik.co.id' }, { domain: 'mitrakemas.id' }];
 
@@ -24,13 +24,5 @@ describe('domains', () => {
     expect(findLookalike('billing@sinarlogistik.co.id', known)).toBeNull();
     expect(findLookalike('a@finance.sinarlogistik.co.id', known)).toBeNull();
     expect(findLookalike('news@example.com', known)).toBeNull();
-  });
-
-  it('marks the characters that were added', () => {
-    expect(diffParts('billing@sinar-logistik.co', 'billing@sinarlogistik.co.id')).toEqual([
-      { text: 'billing@sinar' },
-      { text: '-', changed: true },
-      { text: 'logistik.co' },
-    ]);
   });
 });

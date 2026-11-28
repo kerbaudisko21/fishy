@@ -1,7 +1,7 @@
-import { createContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AiChip } from './AiStatus';
 import { versionLine } from '../lib/version';
-import type { CallState, CheckItem, Signal, SignalKind, Source, Step, Verdict } from '../lib/types';
+import type { Signal, SignalKind, Source, Step } from '../lib/types';
 
 /* ---------- Icons: FISHY's own set ----------
  * Drawn for FISHY, not taken from a stock set: square ends, sharp corners, one heavier stroke,
@@ -56,19 +56,13 @@ export function flagIcon(kind: SignalKind, size = 18) {
   switch (kind) {
     case 'pressure_tactics':
       return Icon.speech(size);
-    case 'bank_account_changed':
     case 'known_bad_account':
       return Icon.bank(size);
-    case 'pdf_edited':
-      return Icon.file(size);
-    case 'lookalike_sender':
-    case 'sender_auth_failed':
     case 'young_domain':
     case 'known_bad_domain':
       return Icon.mail(size);
     case 'unsafe_link':
       return Icon.link(size);
-    case 'voice_score':
     case 'voice_signs':
       return Icon.wave(size);
     case 'ai_label':
@@ -76,8 +70,6 @@ export function flagIcon(kind: SignalKind, size = 18) {
     case 'edited_with':
     case 'picture_signs':
       return Icon.image(size);
-    case 'face_score':
-      return Icon.face(size);
     default:
       return Icon.database(size);
   }
@@ -88,21 +80,20 @@ export function flagIcon(kind: SignalKind, size = 18) {
 export type Tab = 'verdict' | 'directory';
 
 export function Header({
-  where,
+  pasted,
   demo,
   tab,
   onTab,
   onSettings,
 }: {
-  /** Where FISHY is listening right now, or null when it is only watching. */
-  where: 'meet' | 'gmail' | 'paste' | null;
+  /** A pasted message is part of this check. */
+  pasted: boolean;
   demo: boolean;
   /** The tab bar shows only on the two top-level screens. */
   tab?: Tab;
   onTab: (t: Tab) => void;
   onSettings: () => void;
 }) {
-  const label = where === 'meet' ? 'Meet' : where === 'gmail' ? 'Gmail' : 'Pasted';
   return (
     <header className="header">
       <div className="header-row">
@@ -113,10 +104,10 @@ export function Header({
         <span className="header-tools">
           <AiChip />
           {demo && <span className="demo-tag">Demo</span>}
-          {where && (
+          {pasted && (
             <span className="live">
-              {where === 'meet' ? <span className="live-dot" /> : where === 'gmail' ? Icon.mail(12) : Icon.clipboard(12)}
-              <span className="live-label">{label}</span>
+              {Icon.clipboard(12)}
+              <span className="live-label">Pasted</span>
             </span>
           )}
           <button className="icon-btn" aria-label="Settings" onClick={onSettings}>
@@ -166,54 +157,6 @@ function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   );
 }
 
-/**
- * The three steps a person sees, the same as "How it works": Check what you were sent, See the
- * signs, Call the real person. (Internally each red flag still records where it came from:
- * read, check or match. All of those are signs.)
- */
-export type TrackStep = 'checked' | 'signs' | 'call';
-
-export const STEPS: Array<{ id: TrackStep; label: string; long: string }> = [
-  { id: 'checked', label: 'Check', long: 'Check' },
-  { id: 'signs', label: 'Signs', long: 'See the signs' },
-  { id: 'call', label: 'Call', long: 'Call the real person' },
-];
-
-export type StepState = 'done' | 'now' | 'todo' | 'flagged';
-
-/** What each step found for the current check: the same states on the verdict and on every evidence screen. */
-export function trackFor(verdict: Verdict, call: CallState): Record<TrackStep, StepState> {
-  return {
-    checked: 'done',
-    signs: verdict.flags.length ? 'flagged' : 'done',
-    call: call === 'confirmed' ? 'done' : call === 'not_me' ? 'flagged' : 'now',
-  };
-}
-
-/** The current check's step states, for the small track on evidence screens. */
-export const TrackContext = createContext<Record<TrackStep, StepState> | null>(null);
-
-/** The three steps on one line. Used in the verdict and, small, on every evidence screen. */
-export function StepTrack({ states, small, intro, live, current }: { states: Record<TrackStep, StepState>; small?: boolean; intro?: boolean; live?: TrackStep; current?: TrackStep }) {
-  return (
-    <ol className={`track${small ? ' small' : ''}${intro ? ' intro' : ''}`} aria-label="Steps">
-      {STEPS.map((s, i) => (
-        <li key={s.id} className={`track-step ${states[s.id]}${live === s.id ? ' live' : ''}${current === s.id ? ' current' : ''}`} aria-current={current === s.id ? 'step' : undefined} style={{ '--i': i } as CSSProperties}>
-          <span className="track-node" aria-hidden="true">
-            {states[s.id] === 'done' ? Icon.check(small ? 9 : 11) : states[s.id] === 'flagged' ? Icon.bang(small ? 9 : 11) : small ? null : i + 1}
-          </span>
-          <span className="track-label">
-            {s.label}
-            <span className="visually-hidden">
-              {states[s.id] === 'done' ? ', done' : states[s.id] === 'flagged' ? ', red flags' : states[s.id] === 'now' ? ', current step' : ', not yet'}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export function Section({ title, aside, children, label }: { title: ReactNode; aside?: ReactNode; children: ReactNode; label?: string }) {
   return (
     <section className="section" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
@@ -249,7 +192,7 @@ export function FlagRow({ flag, onOpen, showSource, index = 0 }: { flag: Signal;
         <span className="flag-detail">{flag.detail}</span>
         {showSource && (
           <span className="meta">
-            <SourceBadge source={flag.source} label={flag.source === 'cloud' && flag.score !== undefined ? 'Cloud, on click' : undefined} />
+            <SourceBadge source={flag.source} />
           </span>
         )}
       </span>
@@ -304,50 +247,6 @@ export function DetailHead({
         </div>
       )}
     </div>
-  );
-}
-
-export function CheckList({ title, items }: { title: string; items: CheckItem[] }) {
-  const flagged = items.filter((c) => !c.ok).length;
-  return (
-    <Section title={title} aside={flagged ? `${flagged} red flag${flagged === 1 ? '' : 's'}` : 'All clear'}>
-      <ul className="rows surface">
-        {items.map((c) => (
-          <li key={c.title} className="check-row">
-            <span className={`dot ${c.ok ? 'ok' : 'flagged'}`}>{c.ok ? Icon.check() : Icon.bang()}</span>
-            <span className="grow">
-              <span className="row-title">{c.title}</span>
-              <span className="row-detail">{c.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-export function LinkCard({
-  icon,
-  title,
-  detail,
-  dark,
-  onClick,
-}: {
-  icon: ReactNode;
-  title: string;
-  detail: string;
-  dark?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button className={`link-card${dark ? ' dark' : ''}`} onClick={onClick}>
-      <span className="tile">{icon}</span>
-      <span className="grow">
-        <span className="row-title">{title}</span>
-        <span className="row-detail">{detail}</span>
-      </span>
-      {Icon.chevron()}
-    </button>
   );
 }
 

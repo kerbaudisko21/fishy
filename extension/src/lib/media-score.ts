@@ -58,7 +58,7 @@ export const HINT_LR: Record<string, number> = {
   double_jpeg: 1.5, // Barni 2017 lab accuracy is high, but innocent re-saves (chat apps, email) are everywhere
   qr_risky: 6, // scored with the address checks; APWG Q4 2025: 655,673 malicious QR codes in one quarter
   qr_checksum: 10, // rare but strong: sticker scams use valid codes, so a bad CRC means the payload was edited
-  qr_name_close: 5, // estimate: a merchant name one or two letters off a supplier on record (look-alike payee)
+  qr_name_close: 5, // estimate: a merchant name one or two letters off a known supplier (look-alike payee)
   qr_redirect: 3, // estimate: QR redirectors and shorteners carry most malicious QR codes (APWG Q4 2025)
   // video
   frozen: 4, // estimate: a still or replayed picture is a real pattern, but network freezes are common
@@ -83,7 +83,7 @@ export const HINT_LR: Record<string, number> = {
   empty_silence: 4, // measured ×8 (11% of fakes, 0 of 200 real files), kept at 4: few cases, and call apps' noise filters do this live (live calls don't count it at all)
   // websites
   unsafe: 60, // Google Web Risk; no published false-positive rate, misses are common ("not listed" proves little)
-  lookalike: 15, // estimate: a near-copy of a supplier on record
+  lookalike: 15, // estimate: a near-copy of a known supplier
   punycode: 1.2, // Interisle 2025: IDNs are only 0.17% of phishing domains; counts when it imitates a supplier (lookalike)
   form_elsewhere: 6, // estimate
   exfil: 10, // estimate: phishing kits send what is typed to a Telegram bot or webhook (KnowBe4, SonicWall, Cyble)

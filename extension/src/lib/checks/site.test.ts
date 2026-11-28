@@ -38,7 +38,7 @@ describe('website check on the laptop', () => {
   it('a supplier’s real address is recognised, not flagged', () => {
     const lab = siteLab(page({ host: 'portal.sinarlogistik.co.id' }), suppliers);
     expect(lab.hints).toEqual([]);
-    expect(lab.rows.some((r) => r.title === 'A supplier on record')).toBe(true);
+    expect(lab.rows.some((r) => r.title === 'A known supplier')).toBe(true);
   });
 
   it('flags look-alike letters, bare numbers, and secrets asked without https or sent elsewhere', () => {

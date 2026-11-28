@@ -1,6 +1,5 @@
 import type { KnownBadEntry, KnownKind } from '../types';
 import { registrable } from './domain';
-import { findAccounts, mask } from './invoice';
 
 export function normalize(kind: KnownKind, value: string): string {
   return kind === 'domain' ? registrable(value) : value.replace(/\D/g, '');
@@ -38,38 +37,35 @@ export function matchKnown(candidates: Candidate[], list: KnownBadEntry[]): Know
     });
 }
 
-export interface Suspects {
-  accounts: string[];
-  domains: string[];
-  numbers: string[];
-}
-
-const MOST_PER_KIND = 10;
-
-/** A phone number in international form, or null. Local Indonesian numbers (0…) get +62. */
-export function international(digitsOrText: string): string | null {
-  const raw = digitsOrText.trim();
-  const digits = raw.replace(/\D/g, '');
-  const full = raw.startsWith('+') ? digits : digits.startsWith('62') ? digits : digits.startsWith('0') ? `62${digits.slice(1)}` : null;
-  return full && /^[1-9]\d{7,14}$/.test(full) ? `+${full}` : null;
-}
-
 /**
- * The details of a request to report with a phone check (shared learning). They join the
- * known-scam list only if the real person says "not me" and confirms it with their PIN.
- * Details only, in the exact shapes the reportSuspects function accepts; never message text.
+ * Banks we recognise by name next to an account number. The first four are made up for the demo,
+ * so that no real bank is named in it; the rest are Indonesian and regional banks.
  */
-export function suspectsFrom(candidates: Candidate[]): Suspects {
-  const unique = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].slice(0, MOST_PER_KIND);
-  const of = (kind: KnownKind) => candidates.filter((c) => c.kind === kind);
-  return {
-    accounts: unique(of('account').map((c) => c.value.replace(/\D/g, '')).map((d) => (d.length >= 6 && d.length <= 20 ? d : null))),
-    domains: unique(of('domain').map((c) => registrable(c.value).toLowerCase() || null)),
-    numbers: unique(of('phone').map((c) => international(c.value))),
-  };
+const BANKS = ['Bank Teluk', 'Bank Karang', 'Bank Ombak', 'Bank Selat', 'BCA', 'Mandiri', 'BNI', 'BRI', 'CIMB Niaga', 'Permata', 'Danamon', 'BSI', 'OCBC', 'Maybank', 'Panin', 'BTN', 'UOB', 'DBS', 'HSBC', 'Jago', 'SeaBank'];
+
+export interface AccountFound {
+  bank?: string;
+  number: string;
 }
 
-/** Bank accounts, phone numbers and URLs mentioned in a message, as match candidates. Never used to place a call. */
+/** Account numbers next to an account label ("Account", "A/C", "Rekening", "No. Rek"). */
+export function findAccounts(text: string): AccountFound[] {
+  const out: AccountFound[] = [];
+  // The label, an optional bank name ("account: Bank Teluk 123-456-9032"), then the number.
+  const re = /(?:account(?:\s*(?:no\.?|number))?|acct\.?|a\/c|rekening|no\.?\s*rek\.?)\s*[:#]?\s*(?:(?:bank\s+)?[A-Za-z]{2,12}\s*[:,-]?\s+)?([0-9][0-9\s.-]{4,24}[0-9])/gi;
+  for (const m of text.matchAll(re)) {
+    const number = m[1].replace(/\D/g, '');
+    if (number.length < 6 || number.length > 20) continue;
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 80), (m.index ?? 0) + m[0].length);
+    const bank = [...BANKS].reverse().find((b) => new RegExp(`\\b${b}\\b`, 'i').test(before));
+    if (!out.some((a) => a.number === number)) out.push({ bank, number });
+  }
+  return out;
+}
+
+export const mask = (digits: string) => `•••• ${digits.slice(-4)}`;
+
+/** Bank accounts, phone numbers and URLs mentioned in a message, as match candidates. */
 export function candidatesFromText(text: string): Candidate[] {
   const out: Candidate[] = findAccounts(text).map((a) => ({ kind: 'account' as const, value: a.number, display: `${a.bank ?? 'Account'} ${mask(a.number)}` }));
   const accountDigits = new Set(out.map((a) => a.value));
@@ -77,7 +73,7 @@ export function candidatesFromText(text: string): Candidate[] {
     const digits = m[0].replace(/\D/g, '');
     if (accountDigits.has(digits)) continue;
     if (digits.length >= 9 && digits.length <= 15 && /^(\+|0|62)/.test(m[0].trim())) {
-      out.push({ kind: 'phone', value: digits, display: `${m[0].trim().slice(0, 8)} •••• ${digits.slice(-4)}`, note: 'Number in the message. FISHY never calls it.' });
+      out.push({ kind: 'phone', value: digits, display: `${m[0].trim().slice(0, 8)} •••• ${digits.slice(-4)}`, note: 'Number in the message. To check, call them on a number you already have, not this one.' });
     }
   }
   for (const m of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
