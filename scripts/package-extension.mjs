@@ -24,7 +24,6 @@ const blank = {
   VITE_FIREBASE_MESSAGING_SENDER_ID: '',
   VITE_FIREBASE_APP_ID: '',
   VITE_APPCHECK_DEBUG_TOKEN: '',
-  VITE_DEMO_MODE: 'true',
 };
 
 rmSync(outDir, { recursive: true, force: true });

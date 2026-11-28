@@ -73,7 +73,7 @@ export interface SiteLab {
   rows: CheckItem[];
   /** For Gemini: what was measured, in a short paragraph (no page text). */
   measured: string;
-  /** The supplier on record this site imitates, if any. */
+  /** The known supplier this site imitates, if any. */
   imitates?: string;
 }
 
@@ -106,11 +106,11 @@ export function siteLab(page: PageFacts, suppliers: Array<{ name: string; domain
   const supplier = suppliers.find((s) => registrable(s.domain) === reg);
   const look = supplier ? null : findLookalike(host, suppliers);
   if (look) {
-    hints.push({ id: 'lookalike', strength: 2, text: `The address looks like ${look.match.domain} (${look.match.name}, on record) but isn’t it.` });
-    rows.push({ ok: false, title: 'Looks like a supplier’s address', detail: `${reg} vs ${look.match.domain} on record` });
+    hints.push({ id: 'lookalike', strength: 2, text: `The address looks like ${look.match.domain} (${look.match.name}, a known supplier) but isn’t it.` });
+    rows.push({ ok: false, title: 'Looks like a supplier’s address', detail: `${reg} vs the real ${look.match.domain}` });
     measured.push(`Looks like the supplier's address ${look.match.domain} but is ${reg}.`);
   } else if (supplier) {
-    rows.push({ ok: true, title: 'A supplier on record', detail: `${supplier.name}: ${supplier.domain}` });
+    rows.push({ ok: true, title: 'A known supplier', detail: `${supplier.name}: ${supplier.domain}` });
   }
 
   if (/(^|\.)xn--/.test(host)) {
@@ -149,11 +149,11 @@ export function siteLab(page: PageFacts, suppliers: Array<{ name: string; domain
     hints.push({ id: 'exfil', strength: 2, text: `The page has code that sends to ${page.exfil}, how phishing kits pass on what people type.` });
     rows.push({ ok: false, title: 'Sends to a chat bot or webhook', detail: page.exfil });
   }
-  // A supplier on record named in the title, on an address that isn't theirs (and isn't a near-copy, counted above).
+  // A known supplier named in the title, on an address that isn't theirs (and isn't a near-copy, counted above).
   const named = suppliers.find((s) => s.name.length >= 4 && title.toLowerCase().includes(s.name.toLowerCase().replace(/^pt\.?\s+/, '')) && registrable(s.domain) !== reg);
   if (named && !look) {
-    hints.push({ id: 'brand_mismatch', strength: 2, text: `The page calls itself ${named.name}, but its address isn’t ${named.domain}, the one on record.` });
-    rows.push({ ok: false, title: 'Name and address don’t match', detail: `${named.name} is on record at ${named.domain}` });
+    hints.push({ id: 'brand_mismatch', strength: 2, text: `The page calls itself ${named.name}, but its address isn’t ${named.domain}, its real one.` });
+    rows.push({ ok: false, title: 'Name and address don’t match', detail: `${named.name} is at ${named.domain}` });
   }
   const labels = host.split('.');
   if (labels.length >= 5 || (host.match(/-/g) ?? []).length >= 3) {

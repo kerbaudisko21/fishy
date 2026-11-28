@@ -1,8 +1,5 @@
 const env = import.meta.env;
 
-/** Runs on the synthetic demo company instead of live Meet/Gmail data. */
-export const DEMO = env.VITE_DEMO_MODE !== 'false';
-
 /** True once extension/.env.local has a Firebase web config. Without it, FISHY runs fully offline. */
 export const FIREBASE_READY = Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID);
 
@@ -12,7 +9,7 @@ export const IN_EXTENSION = typeof chrome !== 'undefined' && !!chrome.runtime?.i
 /**
  * The Firestore database FISHY keeps its data in. A named one, not "(default)", so FISHY can
  * share a Google Cloud project with another app without touching that app's rules or data.
- * Must match DATABASE_ID in functions/src/call/store-firestore.ts and "database" in firebase.json.
+ * Must match "database" in firebase.json and DATABASE_ID in scripts/seed.ts.
  */
 export const DATABASE = 'fishy';
 

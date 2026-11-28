@@ -83,7 +83,7 @@ export const SCAMS: Scam[] = [
     how: 'A familiar face on a call asks for something urgent and secret. The face is generated live from public videos.',
     signs: ['Edges of the face blur or flicker', 'Earrings, glasses or teeth change shape', 'The face breaks up when a hand passes in front'],
     check: 'The face, then the hand check',
-    act: 'Leave the call. Call back on the number on record.',
+    act: 'Leave the call. Call back on a number you already have.',
     patterns: ['Deepfake on a video call, with pressure', 'Deepfake video call', 'Real-time face swap', 'Fake camera feed'],
   },
   {
@@ -92,7 +92,7 @@ export const SCAMS: Scam[] = [
     how: 'A few seconds of someone’s voice is enough to clone it for a call or a voice note.',
     signs: ['Flat, even rhythm', 'No breathing', 'Background that jumps between sentences'],
     check: 'The voice, or drop the voice note',
-    act: 'Ask your agreed code word. Call back on the number on record.',
+    act: 'Ask your agreed code word. Call back on a number you already have.',
     patterns: ['Cloned voice, with pressure', 'Cloned voice'],
   },
   {
@@ -120,7 +120,7 @@ export const SCAMS: Scam[] = [
     signs: ['Edited after it was made', 'One part looks pasted in', 'Made with an AI or editing tool'],
     check: 'Drop the PDF',
     act: 'Ask the sender for the original, and confirm another way.',
-    patterns: ['Doctored invoice', 'Forged document'],
+    patterns: ['Forged document'],
   },
   {
     id: 'receipt',

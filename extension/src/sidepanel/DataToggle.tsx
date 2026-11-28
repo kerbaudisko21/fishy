@@ -4,7 +4,7 @@ const LABEL: Record<DataSet, string> = { demo: 'Demo', worst: 'Worst case', one:
 
 /**
  * Dev-only switch between the demo data and the stress data (break-ui). Never in a release build.
- * The choice lives in the URL, so a reload keeps it.
+ * The choice lives in the URL, so a reload keeps it; the panel opens on that data's result.
  */
 export function DataToggle() {
   // Hidden until asked for (?data=… in the URL), so a development build looks like the real one.
@@ -12,8 +12,7 @@ export function DataToggle() {
   const active = currentDataSet();
   const pick = (set: DataSet) => {
     const url = new URL(location.href);
-    if (set === 'demo') url.searchParams.delete('data');
-    else url.searchParams.set('data', set);
+    url.searchParams.set('data', set);
     location.replace(url);
   };
   return (

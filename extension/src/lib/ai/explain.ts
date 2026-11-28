@@ -2,10 +2,10 @@ import { getAI, getGenerativeModel, InferenceMode, InferenceSource, type Generat
 import { FIREBASE_READY } from '../config';
 import { firebaseApp } from '../firebase';
 import type { Source, Verdict } from '../types';
-import { explainPrompt, NANO_TEXT, templateExplanation, type ExplainContext } from './prompts';
+import { explainPrompt, NANO_TEXT, templateExplanation } from './prompts';
 import { cloudBackend } from './provider';
 
-export { explainPrompt, templateExplanation, type ExplainContext } from './prompts';
+export { explainPrompt, templateExplanation } from './prompts';
 
 /**
  * Step 3 · "Why it's fishy": Gemini turns the red flags into a short explanation in plain words.
@@ -41,11 +41,11 @@ function getModel() {
   return model;
 }
 
-export async function explainVerdict(verdict: Verdict, ctx: ExplainContext = {}): Promise<Explanation> {
+export async function explainVerdict(verdict: Verdict): Promise<Explanation> {
   if (!FIREBASE_READY || verdict.flags.length === 0) {
     return { text: templateExplanation(verdict), source: 'on_device', model: 'template' };
   }
-  const result = await getModel().generateContent(explainPrompt(verdict, ctx));
+  const result = await getModel().generateContent(explainPrompt(verdict));
   const onDevice = result.response.inferenceSource === InferenceSource.ON_DEVICE;
   const text = result.response.text().trim();
   return {

@@ -377,7 +377,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
             <div className="media-verdict">
               <span className="row-title">File fingerprint (SHA-256)</span>
               <span className="row-detail mono hash">{item.sha256}</span>
-              <span className="row-detail">Keep it with the incident: it proves which file was checked.</span>
+              <span className="row-detail">Keep it with your report: it proves which file was checked.</span>
             </div>
           )}
         </div>

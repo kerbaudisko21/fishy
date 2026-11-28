@@ -21,9 +21,9 @@ export function Tactics({ data, model, onBack, onPaste }: { data: Data; model?: 
           </div>
         </Section>
 
-        <Section title="From the captions" aside={data.window}>
+        <Section title="From the message" aside={data.window}>
           <div className="surface card-pad" style={{ gap: 12 }}>
-            {data.captions.map((line) => (
+            {data.lines.map((line) => (
               <div key={line.at} className="caption">
                 <span className="small" style={{ fontWeight: 600 }}>
                   {line.speaker}, {line.at}
@@ -46,11 +46,11 @@ export function Tactics({ data, model, onBack, onPaste }: { data: Data; model?: 
 
         <button className="btn secondary" onClick={onPaste}>
           {Icon.clipboard()}
-          Captions missing? Paste the text
+          Check another message
         </button>
 
         <Privacy>
-          {data.source === 'on_device' ? 'Read on this laptop. Captions are not stored.' : 'Nano was not ready, so redacted text went to the cloud. Nothing is stored.'}
+          {data.source === 'on_device' ? 'Read on this laptop. The message is not stored.' : 'Nano was not ready, so redacted text went to the cloud. Nothing is stored.'}
         </Privacy>
       </main>
     </>
