@@ -30,7 +30,9 @@ export const VOICE_RATE = 16000;
 /** Any recording the browser can play, as 16 kHz mono samples. */
 export async function decodeMono16k(blob: Blob): Promise<Float32Array> {
   const RATE = VOICE_RATE;
-  const decoded = await new AudioContext().decodeAudioData(await blob.arrayBuffer());
+  // An offline context: no audio device is opened. A live AudioContext per file was never closed,
+  // and Chrome refuses new ones after a few dozen, so decoding failed later in a long session.
+  const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer());
   const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * RATE)), RATE);
   const source = offline.createBufferSource();
   source.buffer = decoded;
