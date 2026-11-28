@@ -42,6 +42,45 @@ It then turns them into a score with each reason's weight. No detector catches e
 
 Every result says **what kind of scam it looks like** (from Remote Config), with what to do. The **Scams** tab is a picture guide to the six scam types FISHY spots.
 
+## How well it works
+
+We ran FISHY's own checks (the same functions the extension calls) on **860 labelled files from
+three public benchmarks**, and sent a balanced subset to Gemini through Firebase AI Logic, as the
+extension does. "Flagged" means FISHY said *Suspect* or *Fishy*. Full tables, per-generator and
+per-attack results, and how to rerun it: [docs/evaluation/report.md](docs/evaluation/report.md),
+[scripts/eval](scripts/eval/README.md).
+
+| What was checked | Files | Laptop checks alone: fakes flagged / real flagged | Gemini alone: fakes / real | **FISHY (both): fakes flagged / real flagged** |
+|---|---|---|---|---|
+| AI pictures, original files ([Synthbuster+](https://huggingface.co/datasets/marco-willi/synthbuster-plus): RAW-camera photos vs 13 generators) | 200 real, 260 fake (Gemini: 50 + 50) | 17% / 0.5% | 40% / 0% | **52% / 0%** |
+| The same pictures sent "through WhatsApp" (1600 px, JPEG 80, no metadata) | 200 + 260 (Gemini: 25 + 25) | 0% / 1% | 44% / 0% | **44% / 0%** |
+| Cloned voices in the wild ([Deepfake-Eval-2024](https://huggingface.co/datasets/xxuan-speech/Deepfake-Eval-2024-audio)) | 100 + 100 (Gemini: 30 + 30) | 50% / 52% (no better than chance) | 47% / 10% | 50% / 27% → **23% / 15%** with the measured weights below |
+| Older TTS and voice conversion ([ASVspoof 2019 LA](https://huggingface.co/datasets/SpeechAntiSpoofingBenchmarks/ASVspoof2019_LA), 2–5 s clips) | 100 + 100 (Gemini: 30 + 30) | 1% / 0% | 27% / 27% (chance) | 27% / 27% |
+
+What this tells us, and what we changed:
+
+- **Pictures: the hybrid earns its place.** The laptop catches files that say they were made by
+  AI (all DALL·E 2 and Firefly pictures, via Content Credentials and the file's data) and never
+  flagged more than 1% of real photos, but a WhatsApp re-save erases all of that. Gemini still
+  caught 44% after compression and **didn't flag one of 75 real photos**, so its "likely AI" now
+  counts ×5–8 for pictures (it was an estimate of ×3). The newest generators (FLUX, SD3, Imagen 3)
+  mostly get through: a "Looks OK" is not proof.
+- **Voices are hard, for FISHY and for Gemini.** The laptop's voice signs barely separate real from
+  cloned speech, and one of them ("no breath heard") fired on half the *real* recordings. We
+  replaced the estimated weights with weights **measured on these 400 clips and tested on clips
+  they weren't measured on**: false alarms on real voices fell from 26% to 4% (laptop) and from
+  27% to 15% (with Gemini), at the cost of flagging fewer fakes. Treat a voice result as a hint: every
+  result ends with "Signs, not proof" and asks you to check with the person another way.
+- **A trained model that didn't generalise is not shipped.** A logistic regression on the voice
+  measurements reached AUC 0.88 within ASVspoof, by learning how much silence each clip has, a
+  known flaw of that dataset ([Müller et al. 2021](https://arxiv.org/abs/2106.12914)). Trained on
+  one voice dataset and tested on the other it fell to 0.55–0.64, so FISHY uses the measured
+  per-sign weights instead.
+- **Not measured:** video calls (the standard face-swap benchmarks need a signed request form; the
+  face tracking's thresholds are literature-based estimates), Gemini Nano on the device (the runs
+  used the cloud model), and the website checks. Intervals are 95% Wilson; the samples are small,
+  so treat single-digit differences as noise.
+
 ## How FISHY uses Firebase AI Logic
 
 | Task | What the model gets | Mode | Why |
