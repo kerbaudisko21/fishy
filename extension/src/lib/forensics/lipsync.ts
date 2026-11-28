@@ -26,7 +26,7 @@ const COLS = 8;
 const ROWS = 6;
 const MAX_LAG = 5;
 
-function pearson(a: number[], b: number[]): number {
+export function pearson(a: number[], b: number[]): number {
   const n = Math.min(a.length, b.length);
   if (n < 5) return 0;
   let ma = 0;

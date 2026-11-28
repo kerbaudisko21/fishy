@@ -64,6 +64,15 @@ export const HINT_LR: Record<string, number> = {
   frozen: 4, // estimate: a still or replayed picture is a real pattern, but network freezes are common
   jump: 2, // estimate
   lipsync: 2.5, // LipForensics-style detectors: AUC 0.53–0.87 across datasets, i.e. LR+ ~1.5–3
+  // video, the face over time (face-math.ts). All estimates, kept modest (1.3–1.8): the thresholds
+  // are set conservatively but not tuned on labelled live deepfake calls, and these signs share one
+  // cause (a face swap re-fitting the face every frame), which the 0.8^k damping allows for.
+  // None of them alone can make a clean result "Fishy" (media-score.test.ts checks this).
+  no_blink: 1.3, // people blink ~8–21/min (Bentivoglio 1997): P(none in 6 s | real) is ~0.2–0.35 with missed fast blinks; newer swaps blink (cf. Li et al. 2018)
+  landmark_jitter: 1.6, // landmark trajectories after alignment separate real and fake (Sun et al. 2021, LRNet); webcam noise and compression shake real faces too
+  edge_flicker: 1.8, // the blending boundary is the classic face-swap tell (Li et al. 2020, Face X-ray); hair and motion blur also change at the edge
+  face_jump: 1.5, // like `jump`, but measured on the face box
+  face_lost: 1.3, // real people turn away or cover their face; a swap losing the face is only one cause
   // voice
   background_jump: 3, // estimate: call apps' noise suppression also moves the noise floor
   flat_pitch: 1.8, // reference: people judging cloned voices, LR+ 1.9 (Barrington & Farid 2025)

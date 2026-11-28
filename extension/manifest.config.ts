@@ -34,6 +34,9 @@ export default defineManifest({
     'check-face': { suggested_key: { default: 'Alt+Shift+V' }, description: 'Check the face on this video call' },
     'check-voice': { suggested_key: { default: 'Alt+Shift+A' }, description: 'Check the voice on this call (10 s)' },
   },
+  // 'wasm-unsafe-eval' lets the panel run the face model's WebAssembly (MediaPipe, bundled in the
+  // extension: no remote code). Everything else stays at the MV3 default: scripts from the extension only.
+  content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" },
   // The floating window loads the panel page in a frame on the page.
   web_accessible_resources: [{ resources: ['src/sidepanel/index.html'], matches: ['<all_urls>'], use_dynamic_url: true }],
 });

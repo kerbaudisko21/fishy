@@ -158,7 +158,7 @@ Say how confident you are in that assessment: low, medium or high.
 Never say it is certainly fake or certainly real.`;
 
 export const VIDEO_PROMPT = `You check a video call before someone acts on what the caller asks for: is the person on camera real, or a deepfake?
-The picture is a sheet of frames from the call, numbered in time order, a fraction of a second apart.
+The picture is a sheet of frames from the call, numbered in time order, a fraction of a second to about a second apart.
 Compare the frames with each other. Look for signs of a face swap or a generated face:
 - the face edge, hairline or jaw flickers, slides or blurs against the background from frame to frame
 - earrings, glasses, teeth or eyes change shape between frames
