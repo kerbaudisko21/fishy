@@ -74,11 +74,13 @@ export const HINT_LR: Record<string, number> = {
   face_jump: 1.5, // like `jump`, but measured on the face box
   face_lost: 1.3, // real people turn away or cover their face; a swap losing the face is only one cause
   // voice
-  background_jump: 3, // estimate: call apps' noise suppression also moves the noise floor
-  flat_pitch: 1.8, // reference: people judging cloned voices, LR+ 1.9 (Barrington & Farid 2025)
-  no_breaths: 2, // Layton et al. 2024 (long TTS clips, TPR 0.90, 0/32 FP); short calls and breathing clones → 2
-  even_pauses: 1.5, // estimate
-  empty_silence: 1.1, // call apps' noise suppression produces digital silence in real calls
+  // Voice weights measured in FISHY's evaluation (scripts/eval; 400 labelled clips from ASVspoof 2019
+  // LA and Deepfake-Eval-2024, add-one smoothed, checked on clips they weren't measured on).
+  background_jump: 2, // measured ×1.9 (24% of fakes, 12% of real clips); was an estimate of 3
+  flat_pitch: 1, // measured ×1.0: fired on 1% of real and 1% of fake clips; shown, not counted
+  no_breaths: 1, // measured ×0.9: no breath was heard in 49% of REAL clips too; shown, not counted
+  even_pauses: 1.5, // measured ×1.5
+  empty_silence: 4, // measured ×8 (11% of fakes, 0 of 200 real files), kept at 4: few cases, and call apps' noise filters do this live (live calls don't count it at all)
   // websites
   unsafe: 60, // Google Web Risk; no published false-positive rate, misses are common ("not listed" proves little)
   lookalike: 15, // estimate: a near-copy of a supplier on record
@@ -100,7 +102,10 @@ export const HINT_LR: Record<string, number> = {
 };
 
 /** Gemini's reading as a likelihood ratio: its assessment, more with each sign it can point to. */
-export function geminiLR(assessment: string, signs: number, challenge: boolean): number {
+export function geminiLR(assessment: string, signs: number, challenge: boolean, kind?: MediaCheck['kind']): number {
+  // Voices, measured in FISHY's evaluation (60 clips sent to Gemini): "likely AI" ×2.2, a clean
+  // reading ×0.8. Gemini hears cloned voices less reliably than it sees edited pictures.
+  if (kind === 'voice') return assessment === 'likely_ai' ? Math.min(3, 2 * 1.2 ** Math.max(0, signs - 1)) : assessment === 'no_clear_signs' ? 0.8 : 1;
   // GOTCHA (Mittal et al. 2024): hand occlusion degraded live deepfakes most (~91%), but human
   // judges reached AUC 0.886 overall, and newer tools occlude better: 12, not 30.
   if ((assessment === 'likely_ai' || assessment === 'likely_edited') && challenge) return 12;
@@ -129,7 +134,7 @@ export function scoreMedia(item: MediaCheck): MediaScore {
   const details: Factor[] = [];
   if (g) {
     const top = g.signs.slice(0, 3).map((s) => `Gemini ${where}: ${s.sign.replace(/\.$/, '')}${s.where ? ` (${s.where})` : ''}.`);
-    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge);
+    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge, item.kind);
     const lead =
       top[0] ??
       (g.assessment === 'likely_ai'
@@ -144,7 +149,11 @@ export function scoreMedia(item: MediaCheck): MediaScore {
     details.push(...top.slice(1).map((text, i) => ({ text, ...(g.signs[i + 1]?.box ? { pin: pinOf(g.signs, i + 1) } : {}) })));
   }
 
-  for (const h of item.forensics?.hints ?? []) factors.push({ text: h.text, lr: HINT_LR[h.id] ?? (h.strength === 2 ? 3 : 1.5) });
+  for (const h of item.forensics?.hints ?? []) {
+    const lr = HINT_LR[h.id] ?? (h.strength === 2 ? 3 : 1.5);
+    // A sign measured to be as common in real files as in fakes is shown in Details, not scored.
+    if (lr !== 1) factors.push({ text: h.text, lr });
+  }
   if (facts.editedWith) factors.push({ text: `Edited in ${facts.editedWith}.`, lr: 2 });
 
   // Nothing known yet: Gemini is still reading and nothing else was found.

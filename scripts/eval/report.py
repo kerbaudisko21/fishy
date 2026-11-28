@@ -141,6 +141,93 @@ def fit_report(rows, kind, md, model_out):
         model_out[kind] = {'features': names, 'mean': sc.mean_.tolist(), 'scale': sc.scale_.tolist(), 'coef': lr.coef_[0].tolist(), 'intercept': float(lr.intercept_[0]), 'n': len(rows), 'cv_auc': auc(list(p), list(y)), 'threshold_5pct_fpr': float(thr)}
 
 
+# ---------- calibration: each sign's likelihood ratio measured from labelled files ----------
+PRIOR = 0.15
+DAMPING = 0.8
+
+
+def fuse(lrs):
+    """FISHY's fusion (media-score.ts): supporting signs strongest first, each weaker one damped."""
+    up = sorted([x for x in lrs if x >= 1], reverse=True)
+    down = [x for x in lrs if x < 1]
+    lo = math.log(PRIOR / (1 - PRIOR)) + sum(DAMPING ** k * math.log(x) for k, x in enumerate(up)) + sum(math.log(x) for x in down)
+    return max(1, min(99, round(100 / (1 + math.exp(-lo)))))
+
+
+def gemini_lr_old(g):
+    a, n = g['assessment'], g['signs']
+    if a == 'likely_ai':
+        return min(6, 3 * 1.3 ** max(0, n - 1))
+    if a == 'likely_edited':
+        return min(4, 2 * 1.3 ** max(0, n - 1))
+    if a == 'unclear':
+        return 1 + 0.3 * n
+    return 0.7
+
+
+def measure_lrs(rows, key):
+    """LR = P(sign | fake) / P(sign | real), add-one smoothed, kept within [0.5, 8]."""
+    real = [r for r in rows if r['label'] == 'real']
+    fake = [r for r in rows if r['label'] == 'fake']
+    ids = {k for r in rows for k in key(r)}
+    out = {}
+    for i in ids:
+        kf = sum(i in key(r) for r in fake)
+        kr = sum(i in key(r) for r in real)
+        out[i] = min(8.0, max(0.5, ((kf + 1) / (len(fake) + 2)) / ((kr + 1) / (len(real) + 2))))
+    return out
+
+
+def hint_ids(r):
+    return {h['id'] for h in r['hints']}
+
+
+def g_key(r):
+    g = r.get('g')
+    return {g['assessment']} if g and g['assessment'] != 'error' else set()
+
+
+def calibrate(rows, md, hint_lr_old):
+    """Two-fold: measure on one half, score the other half old vs new; then measure on everything."""
+    import random
+    rows = [r for r in rows if r['ok']]
+    rng = random.Random(7)
+    folds = [[], []]
+    for lab in ('real', 'fake'):
+        rs = [r for r in rows if r['label'] == lab]
+        rng.shuffle(rs)
+        for i, r in enumerate(rs):
+            folds[i % 2].append(r)
+    old_s, new_s, ys, old_g, new_g, ys_g = [], [], [], [], [], []
+    for a, b in ((0, 1), (1, 0)):
+        lr = measure_lrs(folds[a], hint_ids)
+        glr = measure_lrs([r for r in folds[a] if g_key(r)], g_key)
+        for r in folds[b]:
+            y = r['label'] == 'fake'
+            old_s.append(fuse([hint_lr_old.get(h, 1.5) for h in hint_ids(r)]))
+            new_s.append(fuse([lr.get(h, 1) for h in hint_ids(r)]))
+            ys.append(y)
+            if g_key(r):
+                old_g.append(fuse([hint_lr_old.get(h, 1.5) for h in hint_ids(r)] + [gemini_lr_old(r['g'])]))
+                new_g.append(fuse([lr.get(h, 1) for h in hint_ids(r)] + [glr.get(r['g']['assessment'], 1)]))
+                ys_g.append(y)
+
+    def line(name, s_old, s_new, y):
+        n_r, n_f = sum(not v for v in y), sum(y)
+        fl = lambda s: f"{pct(sum(x >= 25 for x, v in zip(s, y) if v), n_f)} / {pct(sum(x >= 25 for x, v in zip(s, y) if not v), n_r)}"
+        md.append(f'| {name} | {auc(s_old, y):.2f} → **{auc(s_new, y):.2f}** | {fl(s_old)} | {fl(s_new)} |')
+
+    md.append('\n### Calibrated weights, tested on files they were not measured on (2-fold)\n')
+    md.append('| Scored with | AUC hand-set → measured | Hand-set: fakes flagged / real flagged | Measured: fakes flagged / real flagged |\n|---|---|---|---|')
+    line('Laptop signs', old_s, new_s, ys)
+    if ys_g:
+        line('Laptop signs + Gemini', old_g, new_g, ys_g)
+    full = measure_lrs(rows, hint_ids)
+    gfull = measure_lrs([r for r in rows if g_key(r)], g_key)
+    md.append('\nWeights measured on all files (what FISHY ships): ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(full.items())) + '; Gemini: ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(gfull.items())))
+    return full, gfull
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('results', nargs='+')
@@ -211,6 +298,16 @@ def main():
                 for k, v in sorted(src.items()):
                     md.append(f'| {k} | {pct(sum(gs(r) >= 25 for r in v), len(v))} |')
                 md.append('')
+    # The hand-set weights, read from media-score.ts.
+    import re, pathlib
+    src = pathlib.Path(__file__).resolve().parents[2] / 'extension/src/lib/media-score.ts'
+    hand = {m.group(1): float(m.group(2)) for m in re.finditer(r'^\s+(\w+): ([\d.]+),', src.read_text(encoding='utf-8'), re.M)}
+    calibrated = {}
+    for kind in ('picture', 'voice'):
+        kr = [r for r in rows_ok if r['kind'] == kind]
+        if len(kr) >= 40:
+            md.append(f'\n## Calibrating the {kind} weights\n')
+            calibrated[kind] = calibrate(kr, md, hand)
     model_out = {} if a.model else None
     for kind in ('picture', 'voice'):
         fit_report(rows_ok, kind, md, model_out)
@@ -219,6 +316,7 @@ def main():
     if a.md:
         open(a.md, 'w', encoding='utf-8').write(text + '\n')
     if a.model:
+        model_out['calibrated'] = {k: {'hints': v[0], 'gemini': v[1]} for k, v in calibrated.items()}
         json.dump(model_out, open(a.model, 'w'), indent=1)
 
 

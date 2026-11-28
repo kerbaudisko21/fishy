@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HINT_LR, lrLabel, PRIOR, scoreMedia, whySentence } from './media-score';
+import { geminiLR, HINT_LR, lrLabel, PRIOR, scoreMedia, whySentence } from './media-score';
 import type { MediaCheck } from './types';
 
 const item = (over: Partial<MediaCheck>): MediaCheck => ({ id: 'x', kind: 'picture', name: 'p.jpg', at: '10:00', checks: [], ...over });
@@ -53,8 +53,8 @@ describe('the FISHY score: odds multiplied by each sign', () => {
   it('correlated signs never count twice: the second strongest is damped', () => {
     const one = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'background_jump', strength: 2, text: 'a' }], rows: [] } })).score!;
     const two = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'background_jump', strength: 2, text: 'a' }, { id: 'background_jump', strength: 2, text: 'b' }], rows: [] } })).score!;
-    expect(two).toBe(expected(3, 3));
-    expect(two).toBeLessThan(expected(9));
+    expect(two).toBe(expected(2, 2));
+    expect(two).toBeLessThan(expected(4));
     expect(two).toBeGreaterThan(one);
   });
 
@@ -71,8 +71,16 @@ describe('the FISHY score: odds multiplied by each sign', () => {
     expect(lrLabel(60)).toBe('×60');
   });
 
-  it('every hint the checks can raise has a ratio above 1 (absence is never counted as proof)', () => {
-    for (const lr of Object.values(HINT_LR)) expect(lr).toBeGreaterThan(1);
+  it('no hint counts against a fake (absence is never proof), and a ratio of 1 means shown but not scored', () => {
+    for (const lr of Object.values(HINT_LR)) expect(lr).toBeGreaterThanOrEqual(1);
+    const s = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'no_breaths', strength: 1, text: 'No breath' }], rows: [] } }));
+    expect(s.reasons.join(' ')).not.toContain('No breath');
+  });
+
+  it('weighs Gemini less for voices, as measured', () => {
+    expect(geminiLR('likely_ai', 1, false, 'voice')).toBe(2);
+    expect(geminiLR('likely_ai', 1, false, 'picture')).toBe(3);
+    expect(geminiLR('no_clear_signs', 0, false, 'voice')).toBe(0.8);
   });
 });
 
