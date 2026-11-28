@@ -2,6 +2,15 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.3.0 · 29 Nov 2026
+- Share to FISHY on Android: the Try page installs as an app, and a picture, video, voice note or message shared from WhatsApp opens already being checked. It now checks videos and voice notes too (iPhone: choose the file in the installed page)
+- Deeper video check: 6 s at 8 frames a second, with MediaPipe's face model on the laptop tracking blinks, jitter in the face's shape, flicker at the face's edge, jumps, lost tracking and whether the mouth moves with the voice. Gemini gets the oddest frames, told why each was picked
+- Measured, not guessed: FISHY's checks were run on 860 labelled files from three public benchmarks (Synthbuster+, ASVspoof 2019, Deepfake-Eval-2024). Pictures: 52% of AI pictures flagged, 0 of 50 real photos; after a WhatsApp-style re-save Gemini still catches 44%. Results and how to rerun them are in the README and docs/evaluation
+- Weights from the measurements: "no breath heard" and "flat pitch" no longer count (as common in real voices), digital silence counts more, and Gemini's answer counts as measured (more for pictures, less for voices). False alarms on real voices fell from 27% to 15%
+- Fixed: voice files decoded later in a long session could fail (an audio device was opened for each file and never closed)
+- Cleaned up: the old payment-approval code is gone (approvers, PINs, payment requests, invoice account comparison, the Meet and Gmail flow), the analysis is split into one hook per kind of check, and the panel's styles are merged into one sheet with no visible change
+- A 15-minute user-test kit in docs/user-test.md
+
 ## 1.2.0 · 29 Nov 2026
 - A replay of what's fishy: after a video call check, the frames play back and stop on each frame Gemini pointed at, zooming into the area, dimming the rest and saying what is wrong underneath; frozen frames get a caption too. It plays once by itself when the check finishes
 - Pictures, PDF pages and website screenshots get the same walkthrough ("Show me what's fishy"), and you can tap any numbered box to zoom into it

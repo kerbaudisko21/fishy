@@ -418,7 +418,7 @@ export function Media({ items, busy, focusId, onBack, onFile, patterns = [], pat
 
         <DropZone onFile={onFile} disabled={busy} compact />
 
-        <Privacy>The file’s marks, pixels, motion, voice and a website’s page are measured on this laptop. A picture, video frame or website screenshot goes to the cloud only when Gemini Nano isn’t available or isn’t sure; a voice clip always does. For a website, only its address is looked up. Nothing is stored.</Privacy>
+        <Privacy>The file’s marks, pixels, motion, the face (with a face model that runs on this laptop), voice and a website’s page are measured on this laptop. A picture, video frame or website screenshot goes to the cloud only when Gemini Nano isn’t available or isn’t sure; a voice clip always does. For a website, only its address is looked up. Nothing is stored.</Privacy>
       </main>
     </>
   );

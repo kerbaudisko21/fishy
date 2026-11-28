@@ -23,7 +23,8 @@ It then turns them into a score with each reason's weight. No detector catches e
 
 | What | How | Needs |
 |---|---|---|
-| **Try FISHY in a browser** | Open <https://fishy-check.web.app> and drop a picture (a photo, an ID, a receipt, a transfer screenshot). It shows the file's own marks, what Gemini saw, and where each step ran | Nothing to install. App Check runs through reCAPTCHA Enterprise |
+| **Try FISHY in a browser** | Open <https://fishy-check.web.app> and choose a picture, video, voice note or message. It shows the file's own marks, what Gemini saw, and where each step ran | Nothing to install. App Check runs through reCAPTCHA Enterprise |
+| **On an Android phone** | Open <https://fishy-check.web.app> in Chrome → **Install**. Then in WhatsApp, long-press a picture, video, voice note or message → **Share → FISHY**, and it opens already checking it. On iPhone: Share → Add to Home Screen, then choose the file in FISHY | Chrome on Android (iOS has no share target for web apps) |
 | **The extension** | Download the zip from the release, unzip it, then `chrome://extensions` → Developer mode → **Load unpacked**. Or build it with your own Firebase project (see [Run it](#run-it)) | Chrome 139+ |
 
 `npm run package` builds the shareable zip, and refuses to package a build that carries a Firebase key.
@@ -33,7 +34,7 @@ It then turns them into a score with each reason's weight. No detector catches e
 | Check | How you start it | What it looks at |
 |---|---|---|
 | **Something you were sent** (picture, PDF, voice note) | Drop it, choose it, or right-click a picture on any page | Content Credentials and AI labels; the tool that made it; PDF edit traces; the camera's own preview; JPEG tables and re-saves; copy-move (cloned areas); the grid pattern AI generators leave; QR codes and QRIS payment codes; for voice, pitch, silences, breaths and background; then Gemini |
-| **The face on a video call** | "The face", `Alt+Shift+V`, or right-click the video | 9 frames over about 4 s: motion and freezes, then Gemini compares the frames. **Hand check:** 12 frames while the caller passes a hand across their face. **Lip-sync:** does anything move with the voice? **Watch mode:** a check every 20 s, with an alarm only when the evidence adds up |
+| **The face on a video call** | "The face", `Alt+Shift+V`, or right-click the video | 6 s at 8 frames a second. On the laptop, MediaPipe's face model tracks 478 points on the face in every frame: blinks (eye aspect ratio), jitter of the face's shape after head movement is removed, flicker at the face's edge, jumps and lost tracking, and whether the mouth opens with the voice. Gemini then gets the 9 frames that look oddest, told why each was picked. **Hand check:** 12 frames while the caller passes a hand across their face. **Lip-sync:** does anything move with the voice? **Watch mode:** a check every 20 s, with an alarm only when the evidence adds up |
 | **The voice on a call** | "The voice" or `Alt+Shift+A` | 10 s of the call (it stays audible), measured on the laptop, then Gemini listens |
 | **The website you're on** | "The website", `Alt+Shift+W`, right-click the page, or a link (address only, never opened) | Look-alike addresses, look-alike letters, abused endings, free hosting asking for passwords, forms and scripts sending elsewhere, the domain's age and Google Web Risk, then Gemini looks at a screenshot |
 | **A message** | "Paste a message instead", or right-click selected text | Pressure tactics (urgency, secrecy, authority), with Gemini Nano on the raw text, or the cloud on a redacted copy |
@@ -522,9 +523,9 @@ FISHY follows what recognised organisations recommend, and its weights come from
 6. **People:** finance staff's accuracy and time with and without FISHY, and how often they actually make the callback.
 7. **Publishing:** never one "X% accurate". Give per check "at 1 false alarm in 100, FISHY caught Y% of fakes (95% CI)", name what it misses, and never say "verified real".
 
-## Next: Android
+## Next: a native Android app
 
-FISHY on Android would be a separate app, not the extension. It would use Kotlin with Firebase AI Logic's Android SDK, and run Gemini Nano on phones that support it. It would take pictures, PDFs and voice notes from the Share menu ("Share → FISHY" from WhatsApp or Gmail), with the same Firebase project, App Check and rules. Android doesn't let apps record calls or read other apps' screens, so the face and voice checks on a live call stay in the browser.
+On Android today, the Try page installs as an app and takes WhatsApp shares ("Share → FISHY"), with Gemini in the cloud. A native app would add Gemini Nano on the phone: Kotlin with Firebase AI Logic's Android SDK, the same Firebase project, App Check and rules. Android doesn't let apps record calls or read other apps' screens, so the face and voice checks on a live call stay in the browser.
 
 ## Built during #BuildHybridAI
 
