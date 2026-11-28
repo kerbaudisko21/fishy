@@ -4,5 +4,6 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   root: new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
-  server: { fs: { allow: ['.', process.env.FISHY_EVAL_DATA ?? '../../fishy-eval-data'] } },
+  // No live reload: a long run must not restart when a source file changes.
+  server: { hmr: false, watch: null, fs: { allow: ['.', process.env.FISHY_EVAL_DATA ?? '../../fishy-eval-data'] } },
 });
