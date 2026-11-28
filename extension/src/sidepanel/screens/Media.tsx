@@ -5,7 +5,7 @@ import { recordReplay, videoType } from '../../lib/replay-video';
 import type { MediaAssessment, MediaCheck } from '../../lib/types';
 import { DetailHead, Icon, Note, Privacy, SourceBadge } from '../components';
 import { useFirstSeen } from '../motion';
-import { DropZone, Filmstrip, HybridTrail, PitchChart, ScamType, ScoreRing, Stamp } from '../scanner';
+import { DropZone, EyeChart, Filmstrip, HybridTrail, PitchChart, ScamType, ScoreRing, Stamp } from '../scanner';
 
 interface Props {
   items: MediaCheck[];
@@ -323,6 +323,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
                   </li>
                 ))}
               </ul>
+              {item.forensics.face && <EyeChart {...item.forensics.face} />}
             </>
           )}
           {item.checks.length > 0 && (

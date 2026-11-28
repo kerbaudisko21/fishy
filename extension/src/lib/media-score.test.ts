@@ -104,3 +104,34 @@ describe('the laptop’s own measurements in the score', () => {
     expect(s.band).toBe('high');
   });
 });
+
+describe('the face over time (temporal face analysis) in the score', () => {
+  const base = { id: 'x', name: 'x', at: '10:00', checks: [], kind: 'frame' as const };
+  const FACE = ['no_blink', 'landmark_jitter', 'edge_flicker', 'face_jump', 'face_lost', 'lipsync'];
+  const clean = { assessment: 'no_clear_signs' as const, signs: [], source: 'on_device' as const, model: 'gemini-nano' as const };
+  const hint = (id: string) => ({ id, strength: 1 as const, text: id });
+
+  it('weighs each new sign modestly (1.3–2.5)', () => {
+    for (const id of FACE) {
+      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1.3);
+      expect(HINT_LR[id]).toBeLessThanOrEqual(2.5);
+    }
+  });
+
+  it('no single face sign alone makes a clean result Fishy, with or without Gemini', () => {
+    for (const id of FACE) {
+      for (const gemini of [clean, null]) {
+        const s = scoreMedia({ ...base, gemini, forensics: { hints: [hint(id)], rows: [] } });
+        expect(s.band, `${id} with Gemini ${gemini ? 'clean' : 'off'}`).not.toBe('high');
+      }
+    }
+    // Against a clean Gemini reading, one face sign stays "No clear signs".
+    expect(scoreMedia({ ...base, gemini: clean, forensics: { hints: [hint('edge_flicker')], rows: [] } }).band).toBe('low');
+  });
+
+  it('several face signs together add up, damped, to a closer look', () => {
+    const s = scoreMedia({ ...base, gemini: null, forensics: { hints: ['edge_flicker', 'landmark_jitter', 'face_jump'].map(hint), rows: [] } });
+    expect(s.score).toBe(expected(1.8, 1.6, 1.5));
+    expect(s.band).toBe('some');
+  });
+});

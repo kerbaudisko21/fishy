@@ -817,3 +817,8 @@ button.pin-box:focus-visible { outline: 3px solid var(--marker); outline-offset:
 .replay-btn:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
 .replay-error { margin: 6px 0 0; color: var(--danger-text); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .media-stage { transition: none; } .replay-caption { animation: none; } }
+
+/* ---------- The face over time: eyes and blinks in a video check (temporal face analysis) ---------- */
+/* Reuses the pitch chart's look; blinks are tall marker bars behind the line. */
+.pitch.eyes { margin: 4px 0 0; }
+.eyes .eyes-blink { fill: var(--marker); opacity: .55; }

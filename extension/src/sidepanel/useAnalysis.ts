@@ -10,7 +10,7 @@ import { overlayMask } from '../lib/overlay-mask';
 import { readPage, siteLab, type PageFacts } from '../lib/checks/site';
 import { decodeMono16k, VOICE_RATE, wavFrom } from '../lib/ai/files';
 import { analysePicture } from '../lib/forensics/picture';
-import { videoLab, voiceLab } from '../lib/forensics/labs';
+import { faceClipLab, videoLab, voiceLab } from '../lib/forensics/labs';
 import { qrFromBlob, qrLab } from '../lib/forensics/qr';
 import { bands, hamming, SAME_PICTURE_DISTANCE } from '../lib/forensics/phash';
 import { loadStats, recordAnswer, trustFor, type StatKind } from '../lib/ai/stats';
@@ -31,7 +31,9 @@ import { base64ToBuffer, type AttachmentReply, type PageMessage, type PanelMessa
 import { toEvidence, toRequest, toSignals, type Findings, type TranscriptLine } from '../lib/pipeline';
 import { decide, DEFAULT_RULES, type RulesConfig } from '../lib/rules/engine';
 import type { KnownBadEntry, MediaCheck } from '../lib/types';
-import { captureTabFrames, grabFrames, openTabVideo, recordLipSync, recordTabClip, type TabVideo } from '../lib/voice';
+import { FACE_W, grabFrames, makeSheet, openTabVideo, recordFaceClip, recordTabClip, type FaceClip, type TabVideo } from '../lib/voice';
+import { loadFaceModel, trackFaces } from '../lib/forensics/face-track';
+import { combineSync, mouthOpening, mouthSync } from '../lib/forensics/face-math';
 
 const READ_EVERY_MS = 4000;
 const MAX_LINES = 20;
@@ -490,8 +492,10 @@ export function useAnalysis() {
   }, [checkVoiceClip]);
 
   /**
-   * Several frames of the video call in this tab, only on the user's click. The laptop checks
-   * whether the picture moves; Gemini compares the frames side by side (on the laptop first).
+   * Six seconds of the video call in this tab, only on the user's click, about 8 frames a second.
+   * The laptop checks whether the picture moves and follows the face over time (blinks, shaking
+   * landmarks, a flickering face edge, a lost or jumping face, the mouth against the voice); then
+   * Gemini compares the oddest frames side by side (on the laptop first), told which were flagged.
    * `challenge`: the caller was asked to pass a hand slowly across their face while it captures.
    */
   const checkFrame = useCallback(
@@ -500,26 +504,54 @@ export function useAnalysis() {
       const tab = await activeTab();
       if (tab?.id === undefined) return setError('Open the call’s tab first.');
       setError(null);
-      // More frames show more change over time: 9 over about 4 s, 12 during the hand check.
+      // Gemini still sees 9 frames (12 during the hand check), picked from about 48.
       const count = challenge ? 12 : 9;
       try {
-        setBusy(challenge ? 'Watching the hand pass… keep it slow' : 'Watching the video for 4 seconds…');
+        // The face model loads while the call is captured (it ships with FISHY; nothing is downloaded).
+        const model = loadFaceModel();
+        model.catch(() => undefined);
+        const says = (left: number) => setBusy(challenge ? `Watching the hand pass… keep it slow (${left} s)` : `Watching the video… ${left} s`);
+        says(6);
         // In the floating window, step out of the picture while it captures.
         const floating = window.parent !== window;
         if (floating) {
           window.parent.postMessage({ fishy: 'hide' }, '*');
           await new Promise((r) => setTimeout(r, 120));
         }
-        let set: Awaited<ReturnType<typeof captureTabFrames>>;
+        let clip: FaceClip;
         try {
-          set = await captureTabFrames(tab.id, count, challenge ? 400 : 450);
+          clip = await recordFaceClip(tab.id, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says });
         } finally {
           if (floating) window.parent.postMessage({ fishy: 'show' }, '*');
         }
         goLive();
+        setBusy('Following the face on this laptop…');
+        const landmarks = await model
+          .then(() => trackFaces(clip.images, clip.times))
+          .catch((e) => {
+            console.warn('[FISHY] face model unavailable', e);
+            return null;
+          });
+        const lab = faceClipLab({
+          greys: clip.greys,
+          gw: clip.gw,
+          gh: clip.gh,
+          faceGreys: clip.faceGreys,
+          fw: clip.images[0]?.width ?? FACE_W,
+          fh: clip.images[0]?.height ?? 1,
+          landmarks,
+          times: clip.times,
+          frameMs: clip.frameMs,
+          seconds: clip.seconds,
+          loudness: clip.loudness,
+          count,
+          challenge,
+        });
+        const chosen = lab.picks.map((i) => clip.jpegs[i]);
+        const bitmaps = await Promise.all(chosen.map((b) => createImageBitmap(b)));
+        const sheet = await makeSheet(bitmaps, bitmaps[0].width, bitmaps[0].height);
         const id = newId();
-        const lab = videoLab(set.thumbs, set.seconds);
-        const frames = set.frames.map((f) => URL.createObjectURL(f));
+        const frames = chosen.map((f) => URL.createObjectURL(f));
         putMedia({
           id,
           kind: 'frame',
@@ -529,18 +561,18 @@ export function useAnalysis() {
           frames,
           challenge,
           checks: [],
-          forensics: { hints: lab.hints, rows: lab.rows, motion: lab.motion },
+          forensics: { hints: lab.hints, rows: lab.rows, motion: lab.motion, ...(lab.face ? { face: lab.face } : {}) },
         });
         setBusy(challenge ? 'Gemini is checking the face behind the hand…' : 'Gemini is comparing the frames…');
         await askGemini(
           id,
           async () => {
-            const r = await readFrames(set.sheet, { measured: lab.measured, localHint: !!lab.hints.length, challenge, trust: trustFor('frame') });
+            const r = await readFrames(sheet, { measured: lab.measured, localHint: !!lab.hints.length, challenge, trust: trustFor('frame') });
             if (!r) return r;
-            // Gemini points on the sheet; each box moves onto the frame it is in.
+            // Gemini points on the sheet; each box moves onto the frame it is in (an index into `frames`).
             const onFrames = (signs: typeof r.final.signs) =>
               signs.map((sg) => {
-                const at = sg.box ? boxOnSheet(sg.box, count) : null;
+                const at = sg.box ? boxOnSheet(sg.box, frames.length) : null;
                 return at ? { ...sg, box: at.box, frame: at.frame } : { ...sg, box: undefined };
               });
             return { ...r, final: { ...r.final, signs: onFrames(r.final.signs) }, firstLook: r.firstLook && { ...r.firstLook, signs: onFrames(r.firstLook.signs) } };
@@ -782,25 +814,36 @@ export function useAnalysis() {
     void round();
   }, [askGemini, goLive, putMedia, stopWatch]);
 
-  /** Lip-sync: 5 s of the call; does anything on screen move with the voice? Measured on the laptop. */
+  /**
+   * Lip-sync: 5 s of the call; does the mouth open and close with the voice? With the face model
+   * the real mouth is followed; without a face (or the model), whatever on screen moves best with
+   * the voice is compared instead. Measured on the laptop.
+   */
   const checkLipSync = useCallback(async () => {
     if (!IN_EXTENSION) return setError('Open this in the extension to check the call.');
     const tab = await activeTab();
     if (tab?.id === undefined) return setError('Open the call’s tab first.');
     setError(null);
     try {
+      const model = loadFaceModel();
+      model.catch(() => undefined);
       setBusy('Watching the mouth and listening for 5 s…');
-      const clip = await recordLipSync(tab.id, 5, await overlayMask(), (left) => setBusy(`Watching the mouth and listening… ${left} s`));
+      const clip = await recordFaceClip(tab.id, { seconds: 5, fps: 10, audio: true, mask: await overlayMask(), onTick: (left) => setBusy(`Watching the mouth and listening… ${left} s`) });
       goLive();
-      const r = lipSync(clip.frames, clip.loudness, clip.w, clip.h);
+      const screen = lipSync(clip.greys, clip.loudness, clip.gw, clip.gh);
+      const landmarks = await model.then(() => trackFaces(clip.images, clip.times)).catch(() => null);
+      const found = landmarks ? landmarks.filter(Boolean).length / Math.max(1, landmarks.length) : 0;
+      const face = landmarks && found >= 0.7 ? combineSync(mouthSync(landmarks.map((l) => (l ? mouthOpening(l) : null)), clip.loudness, clip.frameMs), screen) : null;
+      const r = face ?? screen;
       const hint = lipSyncHint(r, clip.frameMs);
+      const what = face ? 'The mouth' : 'Something on screen';
       const detail =
         r.verdict === 'unclear'
           ? r.speech < 0.25
             ? 'Too little speech to compare: try again while the person talks'
             : 'Nothing clear either way'
           : r.verdict === 'in_step'
-            ? `Something on screen moves with the voice (match ${r.r.toFixed(2)}). Some fakes match too, so this proves nothing`
+            ? `${what} moves with the voice (match ${r.r.toFixed(2)}). Some fakes match too, so this proves nothing`
             : `Best match ${r.r.toFixed(2)}${r.verdict === 'lagging' ? `, ${Math.abs(r.lag) * clip.frameMs} ms apart` : ''}`;
       putMedia({
         id: newId(),
@@ -810,7 +853,14 @@ export function useAnalysis() {
         checks: [],
         gemini: null,
         note: 'Measured on this laptop only: no picture or sound left it.',
-        forensics: { hints: hint ? [hint] : [], rows: [{ ok: !hint, title: 'Mouth and voice', detail }, { ok: true, title: 'Speech in the clip', detail: `${Math.round(r.speech * 100)}% of 5 s` }] },
+        forensics: {
+          hints: hint ? [hint] : [],
+          rows: [
+            { ok: !hint, title: 'Mouth and voice', detail },
+            { ok: true, title: 'How it was measured', detail: face ? 'The face model followed the mouth opening' : 'No face found: every part of the screen was compared with the voice' },
+            { ok: true, title: 'Speech in the clip', detail: `${Math.round(r.speech * 100)}% of 5 s` },
+          ],
+        },
       });
     } catch (e) {
       setError(captureError('video', e));

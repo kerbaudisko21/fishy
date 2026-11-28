@@ -156,6 +156,8 @@ export interface MediaForensics {
   pitch?: number[];
   /** Video: change between frames, 0–255. */
   motion?: number[];
+  /** Video: the eyes over the clip (eye aspect ratio per frame, null without a face) and where the blinks start. */
+  face?: { ear: Array<number | null>; blinks: number[]; frameMs: number };
 }
 
 export interface MediaCheck {
