@@ -6,6 +6,12 @@ import type { Findings } from '../lib/pipeline';
 import type { KnownBadEntry, MediaCheck, Supplier } from '../lib/types';
 import { DEMO_BARS, DEMO_PITCH, pastedLines } from './checks';
 
+/** Drawn stand-ins for a receipt and a video frame, so the pins, heat map and filmstrip show. */
+const svg = (body: string, w = 300, h = 400) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}`;
+const RECEIPT = svg('<rect width="300" height="400" fill="#f4f1ea"/><rect x="20" y="20" width="120" height="28" fill="#1d4e89"/><rect x="20" y="80" width="260" height="10" fill="#bbb"/><rect x="20" y="100" width="200" height="10" fill="#bbb"/><rect x="60" y="170" width="180" height="40" fill="#222"/><rect x="20" y="260" width="240" height="10" fill="#bbb"/><rect x="20" y="280" width="160" height="10" fill="#bbb"/>');
+const HEAT = svg('<rect x="60" y="160" width="180" height="60" fill="#f26b4e" opacity=".6"/>');
+const FACE = svg('<rect width="320" height="200" fill="#3b4a5a"/><circle cx="160" cy="95" r="55" fill="#d9b08c"/><rect x="120" y="150" width="80" height="50" fill="#2a2a2a"/>', 320, 200);
+
 const LONG_HOST = 'secure-payment-verification.sinar-cahaya-logistik-internasional-nusantara.co';
 
 export const WORST_SUPPLIERS: Supplier[] = [
@@ -52,6 +58,7 @@ export const WORST_MEDIA: MediaCheck[] = [
     kind: 'picture',
     name: 'Screenshot_2026-11-28-14-37-52-918_com.whatsapp.w4b - Bukti Transfer Pembayaran Bea Cukai (FINAL REVISI 2).jpeg',
     at: '14:38',
+    preview: RECEIPT,
     facts: { aiTool: 'an AI image generator (Stable Diffusion XL 1.0, img2img inpainting)', editedWith: 'Adobe Photoshop 26.1 (Windows) and Picsart Photo & Video Editor' },
     checks: [
       { ok: false, title: 'Made with an AI tool', detail: 'Stable Diffusion XL 1.0, img2img inpainting, is named in the file’s data' },
@@ -68,10 +75,18 @@ export const WORST_MEDIA: MediaCheck[] = [
         { ok: false, title: 'Compression grid', detail: 'Broken around the total line and the date' },
         { ok: false, title: 'Copied patches', detail: '2 areas of 1,284 pixels each are the same' },
       ],
+      heatmap: HEAT,
+      boxes: [{ x0: 0.06, y0: 0.62, x1: 0.5, y1: 0.7 }],
     },
     firstLook: { assessment: 'unclear', confidence: 'low', source: 'on_device', model: 'gemini-nano', signs: [{ sign: 'The amount looks slightly different', where: 'middle' }] },
     escalation: 'Gemini Nano wasn’t sure',
-    gemini: { assessment: 'likely_edited', confidence: 'high', source: 'cloud', model: 'gemini-cloud', signs: LONG_SIGNS },
+    gemini: {
+      assessment: 'likely_edited',
+      confidence: 'high',
+      source: 'cloud',
+      model: 'gemini-cloud',
+      signs: LONG_SIGNS.map((sg, i) => (i === 0 ? { ...sg, box: { x0: 0.2, y0: 0.42, x1: 0.8, y1: 0.53 } } : i === 1 ? { ...sg, box: { x0: 0.06, y0: 0.05, x1: 0.47, y1: 0.12 } } : sg)),
+    },
     demo: true,
   },
   {
@@ -109,6 +124,8 @@ export const WORST_MEDIA: MediaCheck[] = [
     kind: 'frame',
     name: 'Video call with Raden Ajeng Kartika Wulandari-Soedarsono at 14:40',
     at: '14:40',
+    preview: FACE,
+    frames: [FACE, FACE, FACE],
     checks: [],
     forensics: {
       hints: [
@@ -124,7 +141,7 @@ export const WORST_MEDIA: MediaCheck[] = [
       motion: [3.1, 2.4, 4.0, 2.8, 0.2, 0.1, 5.5, 2.2, 3.3],
       face: { ear: [0.31, 0.3, 0.32, null, 0.31, 0.3, 0.29, 0.31, 0.3, null, null, 0.32], blinks: [], frameMs: 125 },
     },
-    gemini: { assessment: 'likely_ai', confidence: 'high', source: 'cloud', model: 'gemini-cloud', signs: LONG_SIGNS.slice(0, 6).map((s, i) => ({ ...s, frame: i % 3 })) },
+    gemini: { assessment: 'likely_ai', confidence: 'high', source: 'cloud', model: 'gemini-cloud', signs: LONG_SIGNS.slice(0, 6).map((s, i) => ({ ...s, ...(i < 2 ? { box: { x0: 0.3, y0: 0.2, x1: 0.7, y1: 0.75 }, frame: i } : {}) })) },
     demo: true,
   },
   {
