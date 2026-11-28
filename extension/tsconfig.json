@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["chrome", "vite/client", "@crxjs/vite-plugin/client"]
   },
-  "include": ["src", "vite.config.ts", "manifest.config.ts", "build-info.ts"]
+  "include": ["src", "eval", "vite.config.ts", "manifest.config.ts", "build-info.ts"]
 }

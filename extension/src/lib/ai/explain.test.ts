@@ -33,11 +33,11 @@ describe('templateExplanation', () => {
   it('names the top three flags and counts the rest', () => {
     const t = templateExplanation(fishy);
     expect(t).toContain('4 red flags: bank account changed, pressure in the request and known scam account, plus 1 more.');
-    expect(t).toContain('number on record');
+    expect(t).toContain('check with them another way');
   });
 
-  it('still advises a call-back when nothing was found', () => {
-    expect(templateExplanation({ ...fishy, level: 'clear', flags: [], patterns: [] })).toContain('number on record');
+  it('still advises checking another way when nothing was found', () => {
+    expect(templateExplanation({ ...fishy, level: 'clear', flags: [], patterns: [] })).toContain('check with the person another way');
   });
 });
 
