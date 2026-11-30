@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { decodeMono16k, VOICE_RATE, wavFrom } from '../../extension/src/lib/ai/files';
 import { scanPicture } from '../../extension/src/lib/checks/media';
 import { videoLab, voiceLab } from '../../extension/src/lib/forensics/labs';
 import { MAX_VOICE_SECONDS, recordingSeconds, VOICE_ANALYSIS_SECONDS } from '../../extension/src/lib/forensics/limits';
-import { BAND_LABEL, scoreMedia, STAMP } from '../../extension/src/lib/media-score';
+import { scoreMedia, STAMP } from '../../extension/src/lib/media-score';
 import { line, Reveal } from '../../extension/src/lib/transitions';
 import type { CheckItem, ForensicHint, MediaCheck } from '../../extension/src/lib/types';
 import { readFrames, readPicture, readVoice, type PictureReading } from './hybrid';
 import { isAudio, isPdf, isPicture, isVideo, videoFrames } from './media';
+import { ScorePart } from './Score';
 import { Icon } from './ui';
 
 /*
@@ -33,7 +33,19 @@ const MAX_PICTURE = 20 * MB;
 const MAX_VOICE = 20 * MB;
 // A video isn't decoded whole, only seeked: a longer one is fine.
 const MAX_VIDEO = 200 * MB;
-const ACCEPT = 'image/*,video/*,audio/*,application/pdf,.opus,.ogg,.m4a';
+/** The three file checkers: each one's input takes only its own kind of file. */
+export type FileKind = 'picture' | 'video' | 'voice';
+const ACCEPT: Record<FileKind, string> = {
+  picture: 'image/*',
+  video: 'video/*,.mp4,.mov,.3gp,.mkv',
+  voice: 'audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav,.aac,.amr',
+};
+const DROP: Record<FileKind, { title: string; hint: string }> = {
+  picture: { title: 'Drop a picture, or tap to choose', hint: 'A photo, a screenshot, a receipt or a transfer slip. Up to 20 MB.' },
+  video: { title: 'Drop a video, or tap to choose', hint: 'A video someone sent you, or a recording of a call. Up to 200 MB.' },
+  voice: { title: 'Drop a voice note, or tap to choose', hint: 'A WhatsApp voice note (.opus), .ogg, .m4a, .mp3 or .wav. Up to 5 minutes.' },
+};
+const OTHER: Record<FileKind, string> = { picture: 'a picture', video: 'a video', voice: 'a voice note' };
 
 type Kind = 'picture' | 'voice' | 'frame';
 
@@ -64,8 +76,8 @@ const failed = (what: string) => (e: unknown) => {
   return undefined;
 };
 
-/** `findings`: where the result goes (the Findings column); inline when it isn't there yet. */
-export function FileCheck({ incoming, findings, onResult }: { incoming?: File | null; findings?: HTMLElement | null; onResult?: () => void }) {
+/** One file checker (`kind`), its result right under it. `incoming`: a file shared in from another app. */
+export function FileCheck({ kind, incoming }: { kind: FileKind; incoming?: File | null }) {
   const [result, setResult] = useState<Result | null>(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,7 +86,6 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
   const sharedRun = useRef(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const urls = useRef<string[]>([]);
-  const shownRun = useRef(0);
 
   useEffect(
     () => () => {
@@ -91,11 +102,6 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
       return r;
     });
     urls.current = urlsOf(r);
-    // The first time a check shows anything, the page brings the Findings into view.
-    if (shownRun.current !== r.run) {
-      shownRun.current = r.run;
-      onResult?.();
-    }
     return true;
   };
 
@@ -152,7 +158,7 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
         setBusy('Gemini is listening…');
         show({ ...base, ...geminiPart(await readVoice(wavFrom(samples), lab.measured).catch(failed('voice'))) });
       } else {
-        refuse('FISHY checks pictures, videos, voice notes and messages.');
+        refuse(`That isn’t ${OTHER[kind]}. FISHY checks pictures, videos, voice notes, messages and website links: choose the one that fits above.`);
       }
     } catch (e) {
       console.warn('[FISHY] file check failed', e);
@@ -250,35 +256,7 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
         )}
 
         <div className={line(3, 'sheet')}>
-          {score && score.score !== null && (
-            <section className={`sheet-part score ${score.band}`}>
-              <div className="score-line">
-                <span className="score-big">{score.score}</span>
-                <span className="score-of">/100</span>
-                <strong>{BAND_LABEL[score.band]}</strong>
-              </div>
-              <div className="scale" role="img" aria-label={`Score ${score.score} of 100: ${score.score >= 60 ? 'Fishy' : score.score >= 25 ? 'Suspect' : 'Looks OK'}`}>
-                <div className="scale-bar">
-                  <span className="scale-zone low" style={{ width: '25%' }} />
-                  <span className="scale-zone some" style={{ width: '35%' }} />
-                  <span className="scale-zone high" style={{ width: '40%' }} />
-                  <span className="scale-mark" style={{ left: `${Math.min(99, Math.max(1, score.score))}%` }} />
-                </div>
-                <div className="scale-labels" aria-hidden="true">
-                  <span style={{ width: '25%' }}>Looks OK · 0–24</span>
-                  <span style={{ width: '35%' }}>Suspect · 25–59</span>
-                  <span style={{ width: '40%' }}>Fishy · 60–100</span>
-                </div>
-              </div>
-              {score.reasons.length > 0 && (
-                <ul className="why-list">
-                  {score.reasons.map((r, i) => (
-                    <li key={i}>{r}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
+          {score && <ScorePart score={score} />}
           <section className="sheet-part">
             <div className="part-head">
               <h3>{result.kind === 'picture' ? 'In the file' : 'Measured on this device'}</h3>
@@ -345,16 +323,16 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
         onDrop={onDrop}
       >
         <span className="drop-icon">{Icon.upload(30)}</span>
-        <strong>{busy ? busy : 'Drop a file, or tap to choose'}</strong>
-        <span className="muted">A photo, a screenshot, a video someone sent you, or a voice note. Up to 20 MB.</span>
-        <input type="file" accept={ACCEPT} className="visually-hidden" disabled={!!busy} onChange={(e) => void check(e.target.files?.[0])} />
+        <strong>{busy ? busy : DROP[kind].title}</strong>
+        <span className="muted">{DROP[kind].hint}</span>
+        <input type="file" accept={ACCEPT[kind]} className="visually-hidden" disabled={!!busy} onChange={(e) => void check(e.target.files?.[0])} />
       </label>
       {notice && (
         <p className="notice" role="alert">
           {Icon.bang(15)} {notice}
         </p>
       )}
-      {findingsBody && (findings ? createPortal(findingsBody, findings) : findingsBody)}
+      {findingsBody}
     </div>
   );
 }

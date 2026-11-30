@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_KNOWN_BAD } from '../../extension/src/demo/fixtures';
 import { candidatesFromText, matchKnown } from '../../extension/src/lib/checks/known';
 import { decide } from '../../extension/src/lib/rules/engine';
@@ -7,7 +7,9 @@ import { CONFIGURED } from './api';
 import { PARTLY_CHECKED } from '../../extension/src/lib/ai/fallback';
 import { explain, nanoStatus, readTactics, type Explanation, type NanoStatus, type ReadResult } from './hybrid';
 import { line, Reveal } from '../../extension/src/lib/transitions';
-import { FileCheck } from './FileCheck';
+import { FileCheck, type FileKind } from './FileCheck';
+import { isJustAddress, LinkCheck } from './LinkCheck';
+import { isAudio, isVideo } from './media';
 import { InstallButton, useInstall } from './Install';
 import { forgetSharedParam, takeShared } from './share';
 import { EXTENSION_URL, Header, Icon, Version } from './ui';
@@ -70,6 +72,16 @@ function Ran({ source, reader }: { source: Source; reader: string }) {
   return <span className={`ran ${source}`}>{WHERE[reader] ?? reader}</span>;
 }
 
+type View = FileKind | 'message' | 'link';
+
+const TILES: Array<{ id: View; title: string; short: string; hint: string; lead: string; icon: (s?: number) => ReactNode }> = [
+  { id: 'picture', title: 'A picture', short: 'Picture', hint: 'Photo, screenshot, receipt', lead: 'Made by AI, or edited? FISHY reads the file’s own marks, then Gemini looks.', icon: Icon.picture },
+  { id: 'video', title: 'A video', short: 'Video', hint: 'A clip or a recorded call', lead: 'A deepfake? FISHY measures the motion between frames, then Gemini compares them.', icon: Icon.video },
+  { id: 'voice', title: 'A voice note', short: 'Voice', hint: 'Is it really their voice?', lead: 'FISHY measures pitch, pauses and breaths on this device, then Gemini listens.', icon: Icon.voice },
+  { id: 'message', title: 'A message', short: 'Message', hint: 'A text, an email, a chat', lead: 'Pressure to act fast, new bank details, keep it secret: the signs of a scam message.', icon: Icon.message },
+  { id: 'link', title: 'A website link', short: 'Link', hint: 'Before you open it', lead: 'A copy of a bank’s or a shop’s address? Checked on this device, without opening the link.', icon: Icon.link },
+];
+
 export function TryPage() {
   const [text, setText] = useState('');
   const [nano, setNano] = useState<NanoStatus | null>(null);
@@ -79,47 +91,42 @@ export function TryPage() {
   const [why, setWhy] = useState<Explanation | null>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
 
-  const [incoming, setIncoming] = useState<File | null>(null);
+  const [incoming, setIncoming] = useState<{ kind: FileKind; file: File } | null>(null);
+  const [sharedLink, setSharedLink] = useState<string | null>(null);
+  const [captionChecked, setCaptionChecked] = useState(false);
   const [shareNote, setShareNote] = useState('');
   const installState = useInstall();
 
-  // The folder's two tabs; the yellow marker slides to the open one.
-  const [tab, setTab] = useState<'file' | 'message'>('file');
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const markerRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-  useLayoutEffect(() => {
-    const place = (animate: boolean) => {
-      const active = tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-      const marker = markerRef.current;
-      if (!active || !marker) return;
-      if (!animate) marker.style.transition = 'none';
-      marker.style.transform = `translateX(${active.offsetLeft}px)`;
-      marker.style.width = `${active.offsetWidth}px`;
-      if (!animate) {
-        void marker.offsetWidth;
-        marker.style.transition = '';
-      }
-    };
-    place(placed.current);
-    placed.current = true;
-    const onResize = () => place(false);
-    addEventListener('resize', onResize);
-    return () => removeEventListener('resize', onResize);
-  }, [tab]);
-
-  // Results go to the Findings column; on a phone that is below the folder, so it scrolls into view.
-  const findingsRef = useRef<HTMLDivElement>(null);
-  const [fileSlot, setFileSlot] = useState<HTMLDivElement | null>(null);
-  const [hasFile, setHasFile] = useState(false);
-  const toFindings = () => {
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    requestAnimationFrame(() => findingsRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
+  // The home is the tiles; a tile opens its checker alone, with the tiles as a strip above it.
+  const [view, setView] = useState<View | null>(null);
+  const bandRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusNext = useRef<'panel' | View | null>(null);
+  const smooth = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const open = (v: View) => {
+    focusNext.current = 'panel';
+    setView(v);
   };
-  const onFileResult = useCallback(() => {
-    setHasFile(true);
-    toFindings();
-  }, []);
+  const back = () => {
+    focusNext.current = view;
+    setView(null);
+  };
+  useEffect(() => {
+    const next = focusNext.current;
+    focusNext.current = null;
+    if (!next) return;
+    if (next === 'panel') headingRef.current?.focus({ preventScroll: true });
+    else document.getElementById(`tile-${next}`)?.focus({ preventScroll: true });
+    // The band's top (the strip, or the tiles) comes into view if it went under the header.
+    const top = bandRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 60) bandRef.current?.scrollIntoView({ behavior: smooth() ? 'smooth' : 'auto', block: 'start' });
+  }, [view]);
+
+  // The message's result is under the message box; on a phone it scrolls into view.
+  const findingsRef = useRef<HTMLDivElement>(null);
+  const toFindings = () => {
+    requestAnimationFrame(() => findingsRef.current?.scrollIntoView({ behavior: smooth() ? 'smooth' : 'auto', block: 'start' }));
+  };
 
   useEffect(() => {
     void nanoStatus().then(setNano);
@@ -134,15 +141,20 @@ export function TryPage() {
     void takeShared(key).then((shared) => {
       if (!shared || (!shared.file && !shared.text)) return setShareNote('That share was already opened. Share it again, or choose the file below.');
       if (shared.file) {
-        setTab('file');
-        setIncoming(shared.file);
+        const kind: FileKind = isVideo(shared.file) ? 'video' : isAudio(shared.file) ? 'voice' : 'picture';
+        setView(kind);
+        setIncoming({ kind, file: shared.file });
         // A caption that came with it is checked as a message too.
         if (shared.text) {
           setText(shared.text);
+          setCaptionChecked(true);
           void check(shared.text, true);
         }
+      } else if (isJustAddress(shared.text)) {
+        setView('link');
+        setSharedLink(shared.text);
       } else {
-        setTab('message');
+        setView('message');
         setText(shared.text);
         void check(shared.text);
       }
@@ -184,7 +196,8 @@ export function TryPage() {
   const flagged = !fishy && (result?.verdict.flags.length ?? 0) > 0;
   const nFlags = result ? `${result.verdict.flags.length} red flag${result.verdict.flags.length === 1 ? '' : 's'}` : '';
 
-  const anything = !!result || hasFile || (!!busy && tab === 'message');
+  const anything = !!result || !!busy;
+  const tile = TILES.find((t) => t.id === view);
 
   return (
     <div className="app">
@@ -196,7 +209,7 @@ export function TryPage() {
             <h1>
               Is it <mark>real?</mark>
             </h1>
-            <p className="lead">Check a picture, video, voice note or message before you act on it.</p>
+            <p className="lead">Check a picture, video, voice note, message or link before you act on it.</p>
             <p className={`engine ${!CONFIGURED ? 'preview' : nano === 'available' ? 'on' : ''}`} role="status">
               <span className="engine-dot" aria-hidden="true" />
               <span>
@@ -218,138 +231,164 @@ export function TryPage() {
           </div>
         </section>
 
-        {/* 2. The check, and its result right under it. */}
-        <section className="band check" id="check" aria-label="Check something">
+        {/* 2. The check: a tile for each thing, then only that checker, its result right under it. */}
+        <section className="band check" id="check" aria-label="Check something" ref={bandRef}>
           <div className="wrap narrow">
-            <div className="folder-tabs" role="tablist" aria-label="What to check" ref={tabsRef}>
-              <span className="folder-marker" aria-hidden="true" ref={markerRef} />
-              {(['file', 'message'] as const).map((t) => (
-                <button
-                  key={t}
-                  role="tab"
-                  id={`tab-${t}`}
-                  aria-controls={`panel-${t}`}
-                  aria-selected={tab === t}
-                  tabIndex={tab === t ? 0 : -1}
-                  className="folder-tab"
-                  onClick={() => setTab(t)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                      const next = t === 'file' ? 'message' : 'file';
-                      setTab(next);
-                      document.getElementById(`tab-${next}`)?.focus();
-                    }
-                  }}
-                >
-                  {t === 'file' ? Icon.file(17) : Icon.message(17)}
-                  {t === 'file' ? 'A file' : 'A message'}
-                </button>
-              ))}
-            </div>
-            <div className="folder-body">
-              <div role="tabpanel" id="panel-file" aria-labelledby="tab-file" hidden={tab !== 'file'}>
-                <FileCheck incoming={incoming} findings={fileSlot} onResult={onFileResult} />
-              </div>
-              <div role="tabpanel" id="panel-message" aria-labelledby="tab-message" hidden={tab !== 'message'} className="message-panel">
-                <label htmlFor="message">Paste a message, an email or a chat</label>
-                <textarea id="message" autoCapitalize="sentences" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="“Hi, it’s your bank. Your account is blocked…”" rows={6} />
-                <div className="actions">
-                  <button className="btn primary" onClick={() => void check()} disabled={!text.trim() || !!busy}>
-                    {busy && !result ? 'Checking…' : 'Check it'}
-                  </button>
-                  <button className="btn quiet" onClick={() => setText(SAMPLE)}>
-                    Use a sample
-                  </button>
+            {!tile ? (
+              <>
+                <h2 className="check-title">What do you want to check?</h2>
+                <div className="tiles">
+                  {TILES.map((t) => (
+                    <button key={t.id} id={`tile-${t.id}`} className="tile" onClick={() => open(t.id)}>
+                      <span className="tile-icon">{t.icon(26)}</span>
+                      <span className="tile-text">
+                        <span className="tile-title">{t.title}</span>
+                        <span className="tile-hint">{t.hint}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
-                {error && (
-                  <p role="alert" className="error">
-                    {error}
+              </>
+            ) : (
+              <nav className="tile-strip" aria-label="What to check">
+                {TILES.map((t) => (
+                  <button key={t.id} className="strip-tile" aria-current={t.id === view ? 'true' : undefined} aria-label={t.title} onClick={() => (t.id === view ? headingRef.current?.focus() : open(t.id))}>
+                    {t.icon(20)}
+                    <span aria-hidden="true">{t.short}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
+
+            {tile && (
+              <div className="checker-head" key={tile.id}>
+                <button className="back" onClick={back}>
+                  {Icon.back(16)}
+                  <span>All checks</span>
+                </button>
+                <h2 id="checker-title" tabIndex={-1} ref={headingRef}>
+                  {tile.title}
+                </h2>
+                <p className="checker-lead">{tile.lead}</p>
+                {captionChecked && tile.id !== 'message' && (
+                  <p className="notice">
+                    {Icon.message(15)}
+                    <span>
+                      The message that came with it was checked too.{' '}
+                      <button className="inline-link" onClick={() => open('message')}>
+                        See that result
+                      </button>
+                    </span>
                   </p>
                 )}
               </div>
+            )}
+
+            {/* Every checker stays mounted, so switching away and back keeps its result. */}
+            {(['picture', 'video', 'voice'] as const).map((k) => (
+              <div key={k} className="checker-body" hidden={view !== k} role="region" aria-labelledby={view === k ? 'checker-title' : undefined}>
+                <FileCheck kind={k} incoming={incoming?.kind === k ? incoming.file : null} />
+              </div>
+            ))}
+            <div className="checker-body" hidden={view !== 'link'} role="region" aria-labelledby={view === 'link' ? 'checker-title' : undefined}>
+              <LinkCheck incoming={sharedLink} />
             </div>
-
-            <div className="findings" aria-label="Results" ref={findingsRef} hidden={!anything}>
-              <h2 className="findings-head">Result</h2>
-              <div ref={setFileSlot} className="findings-file" />
-              {busy && !result && tab === 'message' && (
-                <div className="verdict pending" role="status">
-                  <span className="t-shimmer" data-text={busy}>
-                    {busy}
-                  </span>
-                </div>
+            <div className="checker-body message-panel" hidden={view !== 'message'} role="region" aria-labelledby={view === 'message' ? 'checker-title' : undefined}>
+              <label htmlFor="message">Paste a message, an email or a chat</label>
+              <textarea id="message" autoCapitalize="sentences" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="“Hi, it’s your bank. Your account is blocked…”" rows={6} />
+              <div className="actions">
+                <button className="btn primary" onClick={() => void check()} disabled={!text.trim() || !!busy}>
+                  {busy && !result ? 'Checking…' : 'Check it'}
+                </button>
+                <button className="btn quiet" onClick={() => setText(SAMPLE)}>
+                  Use a sample
+                </button>
+              </div>
+              {error && (
+                <p role="alert" className="error">
+                  {error}
+                </p>
               )}
-              {result && (
-                <Reveal as="article" key={result.read.hits.map((h) => h.quote).join('|') + result.verdict.flags.length} className="tag-result" aria-label="Result for the message">
-                  <div className={line(1, `verdict ${fishy ? 'high' : flagged || partly ? 'some' : 'low'}`)}>
-                    <span className="verdict-stamp">{fishy ? 'Fishy' : flagged ? nFlags.replace(/^./, (c) => c.toUpperCase()) : partly ? PARTLY_CHECKED.pill : 'No red flags'}</span>
-                    <h2 tabIndex={-1} ref={resultRef}>
-                      {fishy ? 'Something’s fishy.' : flagged ? 'Take a closer look.' : partly ? PARTLY_CHECKED.title : 'Looks normal.'}
-                    </h2>
-                    <p>
-                      {fishy
-                        ? `${nFlags}. Don’t act on it until you’ve checked with them another way.`
-                        : flagged
-                          ? 'Not enough on its own to call it a scam. Before you act on it, check with them another way.'
-                          : partly
-                            ? PARTLY_CHECKED.line
-                            : 'A good fake can pass every check: if it matters, check with them another way.'}
-                    </p>
+              <div className="findings" aria-label="Result for the message" ref={findingsRef} hidden={!anything}>
+                {busy && !result && (
+                  <div className="verdict pending" role="status">
+                    <span className="t-shimmer" data-text={busy}>
+                      {busy}
+                    </span>
                   </div>
+                )}
+                {result && (
+                  <Reveal as="article" key={result.read.hits.map((h) => h.quote).join('|') + result.verdict.flags.length} className="tag-result" aria-label="Result for the message">
+                    <div className={line(1, `verdict ${fishy ? 'high' : flagged || partly ? 'some' : 'low'}`)}>
+                      <span className="verdict-stamp">{fishy ? 'Fishy' : flagged ? nFlags.replace(/^./, (c) => c.toUpperCase()) : partly ? PARTLY_CHECKED.pill : 'No red flags'}</span>
+                      <h2 tabIndex={-1} ref={resultRef}>
+                        {fishy ? 'Something’s fishy.' : flagged ? 'Take a closer look.' : partly ? PARTLY_CHECKED.title : 'Looks normal.'}
+                      </h2>
+                      <p>
+                        {fishy
+                          ? `${nFlags}. Don’t act on it until you’ve checked with them another way.`
+                          : flagged
+                            ? 'Not enough on its own to call it a scam. Before you act on it, check with them another way.'
+                            : partly
+                              ? PARTLY_CHECKED.line
+                              : 'A good fake can pass every check: if it matters, check with them another way.'}
+                      </p>
+                    </div>
 
-                  <div className={line(2, 'sheet')}>
-                    {why && (
+                    <div className={line(2, 'sheet')}>
+                      {why && (
+                        <section className="sheet-part">
+                          <div className="part-head">
+                            <h3>Why this is risky</h3>
+                            <Ran source={why.source} reader={why.reader} />
+                          </div>
+                          <p className="explain">{why.text}</p>
+                        </section>
+                      )}
                       <section className="sheet-part">
                         <div className="part-head">
-                          <h3>Why this is risky</h3>
-                          <Ran source={why.source} reader={why.reader} />
+                          <h3>Pressure found</h3>
+                          <Ran source={result.read.source} reader={result.read.geminiFailed ? 'keywords-fallback' : result.read.reader} />
                         </div>
-                        <p className="explain">{why.text}</p>
+                        {result.read.hits.length === 0 ? (
+                          <span className="muted">No pressure tactics in this text.</span>
+                        ) : (
+                          <ul className="rows">
+                            {result.read.hits.map((h, i) => (
+                              <li key={i}>
+                                <span className="hit-label">{LABEL[h.tactic]}</span>
+                                <mark>{h.quote}</mark>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {result.read.sentToCloud && (
+                          <details>
+                            <summary>What the cloud model was sent</summary>
+                            <p className="sent">{result.read.sentToCloud}</p>
+                          </details>
+                        )}
                       </section>
-                    )}
-                    <section className="sheet-part">
-                      <div className="part-head">
-                        <h3>Pressure found</h3>
-                        <Ran source={result.read.source} reader={result.read.geminiFailed ? 'keywords-fallback' : result.read.reader} />
-                      </div>
-                      {result.read.hits.length === 0 ? (
-                        <span className="muted">No pressure tactics in this text.</span>
-                      ) : (
-                        <ul className="rows">
-                          {result.read.hits.map((h, i) => (
-                            <li key={i}>
-                              <span className="hit-label">{LABEL[h.tactic]}</span>
-                              <mark>{h.quote}</mark>
-                            </li>
-                          ))}
-                        </ul>
+                      {result.verdict.flags.length > 0 && (
+                        <section className="sheet-part">
+                          <div className="part-head">
+                            <h3>Red flags</h3>
+                          </div>
+                          <ul className="rows">
+                            {result.verdict.flags.map((f) => (
+                              <li key={f.kind}>
+                                <span className="row-title">{f.title}</span>
+                                <span className="muted">{f.detail}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <span className="muted small">The verdict comes from fixed rules, not from the model: the same red flags always give the same verdict.</span>
+                        </section>
                       )}
-                      {result.read.sentToCloud && (
-                        <details>
-                          <summary>What the cloud model was sent</summary>
-                          <p className="sent">{result.read.sentToCloud}</p>
-                        </details>
-                      )}
-                    </section>
-                    {result.verdict.flags.length > 0 && (
-                      <section className="sheet-part">
-                        <div className="part-head">
-                          <h3>Red flags</h3>
-                        </div>
-                        <ul className="rows">
-                          {result.verdict.flags.map((f) => (
-                            <li key={f.kind}>
-                              <span className="row-title">{f.title}</span>
-                              <span className="muted">{f.detail}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <span className="muted small">The verdict comes from fixed rules, not from the model: the same red flags always give the same verdict.</span>
-                      </section>
-                    )}
-                  </div>
-                </Reveal>
-              )}
+                    </div>
+                  </Reveal>
+                )}
+              </div>
             </div>
           </div>
         </section>

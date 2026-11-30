@@ -45,6 +45,11 @@ export const Icon = {
   phone: (s = 16) => svg(s, <><path d="M7 2h10v20H7z" /><path d="M11 18h2" /></>),
   check: (s = 14) => svg(s, <path d="M4 12.5l5 5L20 6" />, 2.8),
   bang: (s = 14) => svg(s, <path d="M12 4v10M12 18v2" />, 2.8),
+  picture: (s = 18) => svg(s, <><path d="M3 4h18v16H3z" /><path d="M3 17l5-5 4 4 3-3 6 6" /><path d="M15 8h2v2h-2z" /></>),
+  video: (s = 18) => svg(s, <><path d="M3 6h13v12H3z" /><path d="M16 10l5-3v10l-5-3" /></>),
+  voice: (s = 18) => svg(s, <><path d="M9 3h6v10H9z" /><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v2" /></>),
+  link: (s = 18) => svg(s, <><path d="M10 14l4-4" /><path d="M8 11l-3 3a3.5 3.5 0 0 0 5 5l3-3M16 13l3-3a3.5 3.5 0 0 0-5-5l-3 3" /></>),
+  back: (s = 16) => svg(s, <path d="M20 12H5M11 6l-6 6 6 6" />, 2.6),
   lock: (s = 14) => svg(s, <><path d="M5 11h14v10H5z" /><path d="M8 11V6h8v5" /></>),
 };
 
