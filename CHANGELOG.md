@@ -2,6 +2,14 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.5 · 1 Dec 2026
+- Messages: what a scam text asks for (a code or password, a prize, a delivery or toll fee, gift cards or crypto, an account threat, a text to a short number) and every link in it (brand impersonation, risky endings, short links), read on the device. On 5,574 labelled texts: 50% of spam caught with 0.1% of legitimate texts flagged (the pressure reading alone: 11.5% / 4%)
+- The web page is five square tiles (picture, video, voice note, message, website link); tap one and only that check shows. New: check a website link on the phone
+- Gemini Nano: the badge tells text-only Nano apart, becomes a "Get Gemini Nano" button when Chrome can download it, and opens a step-by-step guide when Nano isn't available
+- Pins land where Gemini means: pictures are sent to Gemini as you see them (phone rotation applied), so the boxes on portrait photos line up
+- "Watch over me" on the home: warnings on risky websites as you browse, on this laptop; "Watch this call" says what it does
+- No "Ready" badge on the home
+
 ## 1.4.4 · 1 Dec 2026
 - Voice: two measurements from speech science, pitch jitter and harmonics-to-noise ratio. Generated voices are smoother and cleaner on both test datasets; with them FISHY (with Gemini) flags 43% of real-world cloned voices with 7% of real voices flagged, up from 23% / 15%
 - Websites: the most impersonated brands (Check Point 2026) and Indonesia's banks and e-wallets are built in. FISHY catches near-copies of their addresses, their name inside someone else's address, and look-alike letters from other alphabets (xn-- decoded). Measured on 2,300 live phishing vs 1,993 popular addresses: address checks alone flag 19% of phishing and 1.4% of legitimate sites (was 15% / 3.4%), and the address signs' weights now come from that test

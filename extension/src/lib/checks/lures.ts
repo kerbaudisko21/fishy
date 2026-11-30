@@ -53,7 +53,7 @@ const RULES: Array<{ id: Exclude<LureId, 'risky_link' | 'short_link'>; test: (t:
   },
   {
     id: 'odd_payment',
-    test: (t) => /\b(gift ?cards?|itunes card|google play (?:card|voucher)|steam card|vouchers?|bitcoin|btc|usdt|crypto(?:currency)?|western union|moneygram|pulsa)\b/i.exec(t)?.[0] ?? null,
+    test: (t) => /\b(gift ?cards?|itunes cards?|google play (?:cards?|vouchers?)|steam cards?|vouchers?|bitcoin|btc|usdt|crypto(?:currency)?|western union|moneygram|pulsa)\b/i.exec(t)?.[0] ?? null,
   },
   {
     id: 'account_threat',
@@ -65,7 +65,8 @@ const RULES: Array<{ id: Exclude<LureId, 'risky_link' | 'short_link'>; test: (t:
   {
     id: 'premium_reply',
     // "Text WIN to 87121", "reply STOP to 85023", "call 09061701461" (premium-rate numbers).
-    test: (t) => /\b(?:text|txt|sms|send|reply)\b[^.!?\n]{0,25}\b[A-Z]{2,}\b[^.!?\n]{0,10}\b\d{4,6}\b/.exec(t)?.[0] ?? /\b(?:call|ring)\b[^.!?\n]{0,15}\b09\d{8,9}\b/i.exec(t)?.[0] ?? null,
+    // The verb in any case; the keyword itself in capitals, as these texts write it.
+    test: (t) => /\b(?:[Tt][Ee]?[Xx][Tt]|[Ss][Mm][Ss]|[Ss][Ee][Nn][Dd]|[Rr][Ee][Pp][Ll][Yy])\b[^.!?\n]{0,25}\b[A-Z]{2,}\b[^.!?\n]{0,10}\b\d{4,6}\b/.exec(t)?.[0] ?? /\b(?:call|ring)\b[^.!?\n]{0,15}\b09\d{8,9}\b/i.exec(t)?.[0] ?? null,
   },
 ];
 

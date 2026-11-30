@@ -9,6 +9,18 @@ export interface Change {
 
 export const CHANGES: Change[] = [
   {
+    version: '1.4.5',
+    date: '1 Dec 2026',
+    items: [
+      'Messages: what a scam text asks for (a code or password, a prize, a delivery or toll fee, gift cards or crypto, an account threat, a text to a short number) and every link in it (brand impersonation, risky endings, short links), read on the device. On 5,574 labelled texts: 50% of spam caught with 0.1% of legitimate texts flagged (the pressure reading alone: 11.5% / 4%)',
+      'The web page is five square tiles (picture, video, voice note, message, website link); tap one and only that check shows. New: check a website link on the phone',
+      'Gemini Nano: the badge tells text-only Nano apart, becomes a “Get Gemini Nano” button when Chrome can download it, and opens a step-by-step guide when Nano isn’t available',
+      'Pins land where Gemini means: pictures are sent to Gemini as you see them (phone rotation applied), so the boxes on portrait photos line up',
+      '“Watch over me” on the home: warnings on risky websites as you browse, on this laptop; “Watch this call” says what it does',
+      'No “Ready” badge on the home',
+    ],
+  },
+  {
     version: '1.4.4',
     date: '1 Dec 2026',
     items: [

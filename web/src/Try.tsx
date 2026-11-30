@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { luresIn } from '../../extension/src/lib/checks/lures';
 import { DEMO_KNOWN_BAD } from '../../extension/src/demo/fixtures';
 import { candidatesFromText, matchKnown } from '../../extension/src/lib/checks/known';
 import { decide } from '../../extension/src/lib/rules/engine';
@@ -45,6 +46,15 @@ function signalsFrom(text: string, read: ReadResult): Signal[] {
       strength: kinds.length,
     });
   }
+  // What it asks for (a code, a fee, a prize, gift cards or crypto) and what its links look like,
+  // on this device: the same lure rules as the extension (measured on 5,574 SMS).
+  const lures = luresIn(text);
+  const asks = lures.filter((l) => l.id !== 'risky_link' && l.id !== 'short_link');
+  if (asks.length) {
+    out.push({ kind: 'scam_lure', step: 'read', source: 'on_device', title: 'What it asks for', detail: `${list(asks.map((l) => l.label.toLowerCase())).replace(/^./, (c) => c.toUpperCase())}.`, strength: asks.length });
+  }
+  const link = lures.find((l) => l.id === 'risky_link' || l.id === 'short_link');
+  if (link) out.push({ kind: 'risky_link', step: 'check', source: 'on_device', title: 'A risky link', detail: `${link.quote}: ${link.label.replace(/^A risky link: /, '').replace(/^./, (c) => c.toLowerCase())}.` });
   for (const m of matchKnown(candidatesFromText(text), DEMO_KNOWN_BAD)) {
     if (!m.entry) continue;
     const account = m.entry.kind === 'account';
