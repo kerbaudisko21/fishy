@@ -1,0 +1,163 @@
+// FISHY's evaluation runner. Runs the extension's own laptop checks — the same functions the side
+// panel calls — over a labelled set of files and collects what each one found. Driven by
+// scripts/eval/drive.mjs through headless Chrome; see scripts/eval/README.md.
+//
+// Open /eval/index.html?manifest=<absolute path to a manifest JSON>. The manifest lists
+// { path, label: 'real' | 'fake', source, set } entries; files are read through Vite's /@fs/.
+import { decodeMono16k, VOICE_RATE, wavFrom } from '../src/lib/ai/files';
+import { readPicture, readVoice, type HybridResult } from '../src/lib/ai/media';
+import { scanPicture } from '../src/lib/checks/media';
+import { voiceLab } from '../src/lib/forensics/labs';
+import { VOICE_ANALYSIS_SECONDS } from '../src/lib/forensics/limits';
+import { analysePicture } from '../src/lib/forensics/picture';
+import { voiceMetrics } from '../src/lib/forensics/voice-math';
+import { scoreMedia } from '../src/lib/media-score';
+import type { MediaCheck } from '../src/lib/types';
+
+interface Entry {
+  path: string;
+  label: 'real' | 'fake';
+  source: string;
+  set: string;
+  /** Also ask Gemini (throttled; the free tier allows a few requests a minute). */
+  gemini?: boolean;
+}
+
+interface Result extends Entry {
+  kind: 'picture' | 'voice';
+  ok: boolean;
+  error?: string;
+  hints: Array<{ id: string; strength: number }>;
+  facts?: { aiLabel?: string; aiTool?: string; editedWith?: string; camera?: string };
+  metrics?: Record<string, number | null>;
+  score: number | null;
+  band: string;
+  /** With Gemini: its reading, and the score with it included. */
+  g?: { assessment: string; signs: number; source: string; escalated: boolean; score: number | null; band: string; error?: string };
+  ms: number;
+  bytes: number;
+  format: string;
+}
+
+declare global {
+  interface Window {
+    __eval: { total: number; done: number; results: Result[]; finished: boolean };
+  }
+}
+
+const state: Window['__eval'] = (window.__eval = { total: 0, done: 0, results: [], finished: false });
+const status = document.getElementById('status')!;
+
+const formatOf = (b: Uint8Array) =>
+  b[0] === 0xff && b[1] === 0xd8 ? 'jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'png' : b[0] === 0x52 && b[8] === 0x57 ? 'webp-or-wav' : b[0] === 0x66 && b[1] === 0x4c ? 'flac' : b[0] === 0x49 && b[1] === 0x44 ? 'mp3' : b[0] === 0xff ? 'mp3' : 'other';
+
+const GAP_MS = Number(new URLSearchParams(location.search).get('gap') ?? 7000);
+let lastCall = 0;
+
+/** Asks Gemini as the panel does, spaced out and retried on rate limits, and scores with it included. */
+async function withGemini(item: MediaCheck & { g?: Result['g'] }, run: () => Promise<HybridResult | null>) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const wait = lastCall + GAP_MS * (attempt + 1) - performance.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastCall = performance.now();
+    try {
+      const res = await run();
+      if (!res) throw new Error('Gemini not configured');
+      const scored = scoreMedia({ ...item, gemini: res.final, firstLook: res.firstLook });
+      item.g = { assessment: res.final.assessment, signs: res.final.signs.length, source: res.final.source, escalated: !!res.firstLook, score: scored.score, band: scored.band };
+      return;
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err);
+      if (!/429|quota|rate|exhausted|503|overloaded/i.test(msg) || attempt === 3) {
+        item.g = { assessment: 'error', signs: 0, source: '', escalated: false, score: null, band: 'error', error: msg.slice(0, 200) };
+        return;
+      }
+    }
+  }
+}
+
+async function picture(e: Entry, bytes: Uint8Array): Promise<Partial<Result>> {
+  const blob = new Blob([bytes.slice()], { type: formatOf(bytes) === 'png' ? 'image/png' : 'image/jpeg' });
+  const facts = scanPicture(bytes);
+  const lab = await analysePicture(blob, bytes, facts.camera);
+  const item: MediaCheck & { g?: Result['g'] } = {
+    id: e.path,
+    kind: 'picture',
+    name: e.path,
+    at: '',
+    checks: facts.checks,
+    gemini: null,
+    facts: { aiLabel: facts.aiLabel, aiTool: facts.aiTool, editedWith: facts.editedWith },
+    forensics: { hints: lab.hints, rows: lab.rows },
+  };
+  const s = scoreMedia(item);
+  if (e.gemini) await withGemini(item, () => readPicture(blob, { measured: lab.measured, localHint: lab.hints.length > 0 }));
+  return {
+    g: item.g,
+    kind: 'picture',
+    hints: lab.hints.map((h) => ({ id: h.id, strength: h.strength })),
+    facts: { aiLabel: facts.aiLabel, aiTool: facts.aiTool, editedWith: facts.editedWith, camera: facts.camera },
+    score: s.score,
+    band: s.band,
+  };
+}
+
+async function voice(e: Entry, bytes: Uint8Array): Promise<Partial<Result>> {
+  const samples = (await decodeMono16k(new Blob([bytes.slice()]))).subarray(0, VOICE_ANALYSIS_SECONDS * VOICE_RATE);
+  const lab = voiceLab(samples, VOICE_RATE, false);
+  const m = voiceMetrics(samples, VOICE_RATE);
+  const item: MediaCheck & { g?: Result['g'] } = { id: e.path, kind: 'voice', name: e.path, at: '', checks: [], gemini: null, forensics: { hints: lab.hints, rows: lab.rows } };
+  const s = scoreMedia(item);
+  if (e.gemini) await withGemini(item, () => readVoice(wavFrom(samples), { measured: lab.measured }));
+  return {
+    g: item.g,
+    kind: 'voice',
+    hints: lab.hints.map((h) => ({ id: h.id, strength: h.strength })),
+    metrics: {
+      seconds: samples.length / VOICE_RATE,
+      speech: m.speech,
+      speechSeconds: m.speechSeconds,
+      pitchRange: m.pitchRange,
+      pitchMedian: m.pitchMedian,
+      noiseFloor: m.noiseFloor,
+      emptySilence: m.emptySilence,
+      backgroundJump: m.backgroundJump,
+      breaths: m.breaths,
+      pauseVariation: m.pauseVariation,
+      pauses: m.pauses,
+      flatness: m.flatness,
+      highBand: m.highBand,
+    },
+    score: s.score,
+    band: s.band,
+  };
+}
+
+async function main() {
+  const manifest = new URLSearchParams(location.search).get('manifest');
+  if (!manifest) {
+    status.textContent = 'Add ?manifest=<absolute path>';
+    return;
+  }
+  const entries: Entry[] = await (await fetch(`/@fs/${manifest}`)).json();
+  state.total = entries.length;
+  for (const e of entries) {
+    const t0 = performance.now();
+    let r: Result;
+    try {
+      const bytes = new Uint8Array(await (await fetch(`/@fs/${e.path}`)).arrayBuffer());
+      const isVoice = /\.(wav|flac|mp3|ogg|m4a|opus)$/i.test(e.path);
+      const part = isVoice ? await voice(e, bytes) : await picture(e, bytes);
+      r = { ...e, ok: true, hints: [], score: null, band: 'pending', ...part, ms: performance.now() - t0, bytes: bytes.length, format: formatOf(bytes) } as Result;
+    } catch (err) {
+      r = { ...e, kind: /\.(wav|flac|mp3)$/i.test(e.path) ? 'voice' : 'picture', ok: false, error: String((err as Error)?.message ?? err), hints: [], score: null, band: 'error', ms: performance.now() - t0, bytes: 0, format: '' };
+    }
+    state.results.push(r);
+    state.done++;
+    status.textContent = `${state.done} / ${state.total}`;
+  }
+  state.finished = true;
+  status.textContent = `done: ${state.done}`;
+}
+
+void main();

@@ -6,7 +6,7 @@ export function KnownScams({ data, onBack }: { data: NonNullable<Evidence['known
     <>
       <DetailHead title="Known scams" step="match" badges={[{ source: 'on_device', label: 'On device, local list' }]} onBack={onBack} />
       <main className="main">
-        <Section title="Details in this request" aside={`List updated ${data.updated}`}>
+        <Section title="Details in this message" aside={`List updated ${data.updated}`}>
           <div className="surface">
             {data.matches.map((m) => (
               <div key={m.value} className={`match${m.count > 1 ? ' hot' : ''}`}>
@@ -48,7 +48,7 @@ export function KnownScams({ data, onBack }: { data: NonNullable<Evidence['known
         )}
 
         <Note dark icon={Icon.users()}>
-          Every “not me” on a call adds its account, domain and number here for all FISHY teams. No message text is shared.
+          Known scam accounts, domains and numbers come from FISHY’s shared list, kept on this laptop and matched here. No message text is shared.
         </Note>
       </main>
     </>

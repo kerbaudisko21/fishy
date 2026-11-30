@@ -1,42 +1,31 @@
 import { collection, doc, getDocs, getFirestore, limit, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { fetchAndActivate, getRemoteConfig, getValue } from 'firebase/remote-config';
-import { demoData } from '../demo/dataset';
-import { DEMO_KNOWN_BAD } from '../demo/fixtures';
+import { demoData, requestedDataSet } from '../demo/dataset';
 import { DATABASE, FIREBASE_READY, IN_EXTENSION, REGION } from './config';
 import { ensureSignedIn, firebaseApp } from './firebase';
 import { DEFAULT_RULES, mergeRules, type RulesConfig } from './rules/engine';
-import type { DirectoryPerson, KnownBadEntry, Supplier } from './types';
+import type { KnownBadEntry, Supplier } from './types';
 
 /*
- * Everything the panel reads from or writes to Firebase. Without a Firebase config, each
- * function returns the synthetic demo data, so the panel always works.
+ * Everything the panel reads from or writes to Firebase. Without a Firebase config (or with the
+ * development data toggle on), each function returns the synthetic demo data, so the panel always works.
  */
 
 const db = () => getFirestore(firebaseApp(), DATABASE);
 const fn = <I, O>(name: string) => httpsCallable<I, O>(getFunctions(firebaseApp(), REGION), name);
 
-export interface Directory {
-  people: DirectoryPerson[];
-  suppliers: Supplier[];
-}
-
-/** People and suppliers on record, masked (Firestore `directoryPublic`). */
-export async function loadDirectory(): Promise<Directory> {
-  if (!FIREBASE_READY) {
-    const { people, suppliers } = demoData();
-    return { people, suppliers };
-  }
+/** Suppliers on the list, their names and real domains (Firestore `directoryPublic`). */
+export async function loadSuppliers(): Promise<Supplier[]> {
+  if (!FIREBASE_READY || requestedDataSet()) return demoData().suppliers;
   await ensureSignedIn();
   const snap = await getDocs(collection(db(), 'directoryPublic'));
-  const people: DirectoryPerson[] = [];
   const suppliers: Supplier[] = [];
   snap.forEach((d) => {
     const v = d.data();
-    if (v.type === 'supplier') suppliers.push({ id: d.id, ...(v as Omit<Supplier, 'id'>) });
-    else people.push({ id: d.id, ...(v as Omit<DirectoryPerson, 'id'>) });
+    if (v.type === 'supplier' && typeof v.name === 'string' && typeof v.domain === 'string') suppliers.push({ id: d.id, name: v.name, domain: v.domain });
   });
-  return { people, suppliers };
+  return suppliers;
 }
 
 const KNOWN_KEY = 'knownBad';
@@ -44,7 +33,7 @@ const KNOWN_MAX_AGE = 60 * 60 * 1000;
 
 /** Known bad details, cached on the laptop for an hour so matching works offline (R5). */
 export async function loadKnownBad(): Promise<{ list: KnownBadEntry[]; updatedAt: number }> {
-  if (!FIREBASE_READY) return { list: DEMO_KNOWN_BAD, updatedAt: Date.now() - 2 * 60 * 60 * 1000 };
+  if (!FIREBASE_READY || requestedDataSet()) return { list: demoData().knownBad, updatedAt: Date.now() - 2 * 60 * 60 * 1000 };
   if (IN_EXTENSION) {
     const cached = (await chrome.storage.local.get(KNOWN_KEY))[KNOWN_KEY] as { list: KnownBadEntry[]; updatedAt: number } | undefined;
     if (cached && Date.now() - cached.updatedAt < KNOWN_MAX_AGE) return cached;

@@ -1,7 +1,7 @@
 {
   "name": "fishy",
   "private": true,
-  "description": "FISHY: a Chrome extension that spots social-engineering scams in Meet and Gmail and calls the real person before money moves.",
+  "description": "FISHY: a Chrome extension that checks whether pictures, documents, voices, video calls, websites and messages are real, and says why.",
   "license": "Apache-2.0",
   "workspaces": [
     "extension",

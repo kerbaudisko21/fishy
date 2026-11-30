@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HINT_LR, lrLabel, PRIOR, scoreMedia, whySentence } from './media-score';
+import { geminiLR, HINT_LR, lrLabel, PRIOR, scoreMedia, whySentence } from './media-score';
 import type { MediaCheck } from './types';
 
 const item = (over: Partial<MediaCheck>): MediaCheck => ({ id: 'x', kind: 'picture', name: 'p.jpg', at: '10:00', checks: [], ...over });
@@ -21,19 +21,19 @@ const expected = (...lrs: number[]) => {
 
 describe('the FISHY score: odds multiplied by each sign', () => {
   it('starts from the prior and multiplies by each sign’s likelihood ratio', () => {
-    // An AI label (×60) and Gemini seeing nothing (×0.7): 0.176 × 60 × 0.7 = 7.4 → 88%.
+    // An AI label (×60) and Gemini seeing nothing in a picture (×0.6, measured): 0.176 × 60 × 0.6 = 6.4 → 86%.
     const s = scoreMedia(item({ facts: { aiLabel: 'Content Credentials say it was made by AI' }, gemini: g('no_clear_signs', 0) }));
-    expect(s.score).toBe(expected(60, 0.7));
-    expect(s.score).toBe(88);
+    expect(s.score).toBe(expected(60, 0.6));
+    expect(s.score).toBe(86);
     expect(s.band).toBe('high');
     expect(s.reasons[0]).toBe('Content Credentials say it was made by AI.');
     expect(s.factors[0].lr).toBe(60);
   });
 
   it('counts Gemini once, more with each sign it can point to, and shows the other signs as detail', () => {
-    // Gemini as a detector: LR+ ≈ 3 (Jia et al. 2024), so on its own it is worth a closer look, not a verdict.
+    // Gemini on pictures: LR+ 5, more with each sign, capped at 8: on its own a closer look, not a verdict.
     const s = scoreMedia(item({ gemini: g('likely_ai', 3) }));
-    expect(s.score).toBe(expected(3 * 1.3 ** 2));
+    expect(s.score).toBe(expected(8));
     expect(s.band).toBe('some');
     expect(s.reasons).toEqual(['Gemini saw: Sign 1 (here).', 'Gemini saw: Sign 2 (here).', 'Gemini saw: Sign 3 (here).']);
     expect(s.factors.filter((f) => f.lr !== undefined)).toHaveLength(1);
@@ -43,7 +43,7 @@ describe('the FISHY score: odds multiplied by each sign', () => {
   it('keeps "hard to tell" and "no clear signs" low; signs that are pointed at raise it', () => {
     expect(scoreMedia(item({ gemini: g('unclear', 0) })).band).toBe('low');
     expect(scoreMedia(item({ gemini: g('unclear', 4) })).band).toBe('some');
-    expect(scoreMedia(item({ gemini: g('no_clear_signs', 0) }))).toMatchObject({ score: expected(0.7), band: 'low' });
+    expect(scoreMedia(item({ gemini: g('no_clear_signs', 0) }))).toMatchObject({ score: expected(0.6), band: 'low' });
   });
 
   it('a photo editor alone is a small step (editing photos is normal)', () => {
@@ -53,8 +53,8 @@ describe('the FISHY score: odds multiplied by each sign', () => {
   it('correlated signs never count twice: the second strongest is damped', () => {
     const one = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'background_jump', strength: 2, text: 'a' }], rows: [] } })).score!;
     const two = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'background_jump', strength: 2, text: 'a' }, { id: 'background_jump', strength: 2, text: 'b' }], rows: [] } })).score!;
-    expect(two).toBe(expected(3, 3));
-    expect(two).toBeLessThan(expected(9));
+    expect(two).toBe(expected(2, 2));
+    expect(two).toBeLessThan(expected(4));
     expect(two).toBeGreaterThan(one);
   });
 
@@ -71,8 +71,18 @@ describe('the FISHY score: odds multiplied by each sign', () => {
     expect(lrLabel(60)).toBe('×60');
   });
 
-  it('every hint the checks can raise has a ratio above 1 (absence is never counted as proof)', () => {
-    for (const lr of Object.values(HINT_LR)) expect(lr).toBeGreaterThan(1);
+  it('no hint counts against a fake (absence is never proof), and a ratio of 1 means shown but not scored', () => {
+    for (const lr of Object.values(HINT_LR)) expect(lr).toBeGreaterThanOrEqual(1);
+    const s = scoreMedia(item({ kind: 'voice', gemini: null, forensics: { hints: [{ id: 'no_breaths', strength: 1, text: 'No breath' }], rows: [] } }));
+    expect(s.reasons.join(' ')).not.toContain('No breath');
+  });
+
+  it('weighs Gemini less for voices, as measured', () => {
+    expect(geminiLR('likely_ai', 1, false, 'voice')).toBe(2);
+    expect(geminiLR('likely_ai', 1, false, 'picture')).toBe(5);
+    expect(geminiLR('likely_ai', 9, false, 'picture')).toBe(8);
+    expect(geminiLR('likely_ai', 1, false, 'site')).toBe(3);
+    expect(geminiLR('no_clear_signs', 0, false, 'voice')).toBe(0.8);
   });
 });
 
@@ -94,7 +104,7 @@ describe('the laptop’s own measurements in the score', () => {
   });
   it('one strong pixel hint against a clean Gemini reading is worth a closer look, not a verdict', () => {
     const s = scoreMedia({ ...base, kind: 'picture', gemini: { assessment: 'no_clear_signs', signs: [], source: 'on_device', model: 'gemini-nano' }, forensics: { hints: [{ id: 'thumbnail', strength: 2, text: 'The camera preview doesn’t match.' }], rows: [] } });
-    expect(s.score).toBe(expected(8, 0.7));
+    expect(s.score).toBe(expected(8, 0.6));
     expect(s.band).toBe('some');
     expect(s.reasons[0]).toMatch(/preview/);
   });
@@ -102,5 +112,36 @@ describe('the laptop’s own measurements in the score', () => {
     const s = scoreMedia({ ...base, kind: 'frame', challenge: true, gemini: { assessment: 'likely_edited', signs: [{ sign: 'The hand melts into the cheek', where: 'frames 3–5' }], source: 'cloud', model: 'gemini-cloud' } });
     expect(s.score).toBe(expected(12));
     expect(s.band).toBe('high');
+  });
+});
+
+describe('the face over time (temporal face analysis) in the score', () => {
+  const base = { id: 'x', name: 'x', at: '10:00', checks: [], kind: 'frame' as const };
+  const FACE = ['no_blink', 'landmark_jitter', 'edge_flicker', 'face_jump', 'face_lost', 'lipsync'];
+  const clean = { assessment: 'no_clear_signs' as const, signs: [], source: 'on_device' as const, model: 'gemini-nano' as const };
+  const hint = (id: string) => ({ id, strength: 1 as const, text: id });
+
+  it('weighs each new sign modestly (1.3–2.5)', () => {
+    for (const id of FACE) {
+      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1.3);
+      expect(HINT_LR[id]).toBeLessThanOrEqual(2.5);
+    }
+  });
+
+  it('no single face sign alone makes a clean result Fishy, with or without Gemini', () => {
+    for (const id of FACE) {
+      for (const gemini of [clean, null]) {
+        const s = scoreMedia({ ...base, gemini, forensics: { hints: [hint(id)], rows: [] } });
+        expect(s.band, `${id} with Gemini ${gemini ? 'clean' : 'off'}`).not.toBe('high');
+      }
+    }
+    // Against a clean Gemini reading, one face sign stays "No clear signs".
+    expect(scoreMedia({ ...base, gemini: clean, forensics: { hints: [hint('edge_flicker')], rows: [] } }).band).toBe('low');
+  });
+
+  it('several face signs together add up, damped, to a closer look', () => {
+    const s = scoreMedia({ ...base, gemini: null, forensics: { hints: ['edge_flicker', 'landmark_jitter', 'face_jump'].map(hint), rows: [] } });
+    expect(s.score).toBe(expected(1.8, 1.6, 1.5));
+    expect(s.band).toBe('some');
   });
 });

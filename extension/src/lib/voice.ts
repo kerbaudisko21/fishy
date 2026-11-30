@@ -167,7 +167,16 @@ export async function grabFrames(video: HTMLVideoElement, count: number, gapMs: 
     thumbs.push(grey(thumbCtx.getImageData(0, 0, THUMB_W, thumbH).data));
   }
 
-  // One numbered sheet: Gemini sees every frame at once and can compare them.
+  const sheet = await makeSheet(bitmaps, w, h);
+  return { frames, sheet, thumbs, seconds: ((count - 1) * gapMs) / 1000 };
+}
+
+/**
+ * One numbered sheet: Gemini sees every frame at once and can compare them. Frames in time order,
+ * three across, numbered from 1. The bitmaps are closed.
+ */
+export async function makeSheet(bitmaps: ImageBitmap[], w: number, h: number): Promise<Blob> {
+  const count = bitmaps.length;
   const cellH = Math.round((SHEET_CELL_W * h) / w);
   const rows = Math.ceil(count / SHEET_COLS);
   const sheetCanvas = document.createElement('canvas');
@@ -187,74 +196,100 @@ export async function grabFrames(video: HTMLVideoElement, count: number, gapMs: 
     s.fillText(String(i + 1), x + 15, y + 26);
     b.close();
   });
-  const sheet = await new Promise<Blob>((resolve, reject) => sheetCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The frames could not be put together.'))), 'image/jpeg', 0.9));
-  return { frames, sheet, thumbs, seconds: ((count - 1) * gapMs) / 1000 };
+  return new Promise<Blob>((resolve, reject) => sheetCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The frames could not be put together.'))), 'image/jpeg', 0.9));
 }
 
-/**
- * Several frames of the tab the person is looking at (a video call in the browser), a short gap
- * apart, only on their click. Nothing is recorded: the frames stay in memory.
- */
-export async function captureTabFrames(tabId: number, count = 5, gapMs = 700, onTick?: (n: number) => void, mask?: Mask | null): Promise<FrameSet> {
-  const tab = await openTabVideo(tabId);
-  try {
-    return await grabFrames(tab.video, count, gapMs, mask, onTick);
-  } finally {
-    tab.stop();
-  }
-}
+/** Width of the frames the face model reads, and of the grey copies for motion and lip-sync. */
+export const FACE_W = 320;
+const GREY_W = 128;
+/** Width of the frames kept for the card and Gemini's sheet. */
+const KEEP_W = 960;
 
-export interface LipSyncClip {
-  frames: Uint8Array[];
+export interface FaceClip {
+  /** Small colour frames (FACE_W wide) for the face model. */
+  images: ImageData[];
+  /** The same frames in grey, for the face-edge check. */
+  faceGreys: Uint8Array[];
+  /** Smaller grey copies (128 px wide) for the motion check and the lip-sync fallback. */
+  greys: Uint8Array[];
+  gw: number;
+  gh: number;
+  /** Larger JPEGs of every frame (when asked for), for the card and Gemini's sheet. */
+  jpegs: Blob[];
+  /** The voice's loudness at each frame (empty without sound). */
   loudness: number[];
-  w: number;
-  h: number;
+  /** When each frame was taken, ms from the first. */
+  times: number[];
   frameMs: number;
+  seconds: number;
 }
 
 /**
- * Lip-sync: 5 s of the call at 10 frames a second, small and greyscale, with the voice's loudness
- * at each frame. The call stays audible (the capture is played back); nothing is recorded.
+ * A few seconds of the call at a steady rate, in memory only, on the user's click: small frames for
+ * the face model, and (with `keep`) larger JPEGs to show and send. With `audio` the call stays
+ * audible (the capture is played back) and its loudness is measured per frame. Nothing is recorded.
  */
-export async function recordLipSync(tabId: number, seconds = 5, mask?: Mask | null, onTick?: (left: number) => void): Promise<LipSyncClip> {
-  const tab = await openTabVideo(tabId, true);
-  const ctx = new AudioContext();
+export async function recordFaceClip(
+  tabId: number,
+  opts: { seconds: number; fps: number; audio?: boolean; keep?: boolean; mask?: Mask | null; onTick?: (left: number) => void },
+): Promise<FaceClip> {
+  const tab = await openTabVideo(tabId, !!opts.audio);
+  const ctx = opts.audio ? new AudioContext() : null;
   try {
-    if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
-    const source = ctx.createMediaStreamSource(tab.stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    source.connect(analyser);
-    source.connect(ctx.destination);
-    const buf = new Float32Array(analyser.fftSize);
-
-    const W = 128;
-    const H = Math.max(1, Math.round((W * tab.video.videoHeight) / tab.video.videoWidth));
-    const full = document.createElement('canvas');
-    full.width = tab.video.videoWidth;
-    full.height = tab.video.videoHeight;
-    const fctx = full.getContext('2d', { willReadFrequently: true })!;
-    const small = document.createElement('canvas');
-    small.width = W;
-    small.height = H;
-    const sctx = small.getContext('2d', { willReadFrequently: true })!;
-
-    const frameMs = 100;
-    const frames: Uint8Array[] = [];
-    const loudness: number[] = [];
-    const total = Math.round((seconds * 1000) / frameMs);
-    for (let i = 0; i < total; i++) {
-      if (i % 10 === 0) onTick?.(Math.ceil((total - i) / 10));
-      drawMasked(fctx, tab.video, full.width, full.height, mask);
-      sctx.drawImage(full, 0, 0, W, H);
-      frames.push(grey(sctx.getImageData(0, 0, W, H).data));
-      analyser.getFloatTimeDomainData(buf);
-      loudness.push(Math.sqrt(buf.reduce((t, v) => t + v * v, 0) / buf.length));
-      await new Promise((r) => setTimeout(r, frameMs));
+    let analyser: AnalyserNode | null = null;
+    if (ctx) {
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
+      const source = ctx.createMediaStreamSource(tab.stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      source.connect(ctx.destination);
     }
-    return { frames, loudness, w: W, h: H, frameMs };
+    const buf = new Float32Array(2048);
+    const vw = tab.video.videoWidth;
+    const vh = tab.video.videoHeight;
+    const canvas = (w: number) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = Math.max(1, Math.round((w * vh) / vw));
+      return { c, x: c.getContext('2d', { willReadFrequently: true })! };
+    };
+    const keep = canvas(Math.min(KEEP_W, vw));
+    const face = canvas(FACE_W);
+    const small = canvas(GREY_W);
+
+    const frameMs = Math.round(1000 / opts.fps);
+    const total = Math.round((opts.seconds * 1000) / frameMs);
+    const images: ImageData[] = [];
+    const faceGreys: Uint8Array[] = [];
+    const greys: Uint8Array[] = [];
+    const jpegs: Array<Promise<Blob>> = [];
+    const loudness: number[] = [];
+    const times: number[] = [];
+    const start = performance.now();
+    for (let i = 0; i < total; i++) {
+      // Keep to the clock rather than sleeping a fixed gap, so slow frames don't stretch the clip.
+      const wait = start + i * frameMs - performance.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (i % opts.fps === 0) opts.onTick?.(Math.ceil((total - i) / opts.fps));
+      times.push(performance.now() - start);
+      drawMasked(keep.x, tab.video, keep.c.width, keep.c.height, opts.mask);
+      face.x.drawImage(keep.c, 0, 0, face.c.width, face.c.height);
+      const img = face.x.getImageData(0, 0, face.c.width, face.c.height);
+      images.push(img);
+      faceGreys.push(grey(img.data));
+      small.x.drawImage(keep.c, 0, 0, small.c.width, small.c.height);
+      greys.push(grey(small.x.getImageData(0, 0, small.c.width, small.c.height).data));
+      // toBlob copies the canvas now and encodes later, so the next frame can be drawn straight away.
+      if (opts.keep) jpegs.push(new Promise<Blob>((resolve, reject) => keep.c.toBlob((b) => (b ? resolve(b) : reject(new Error('The frame could not be captured.'))), 'image/jpeg', 0.88)));
+      if (analyser) {
+        analyser.getFloatTimeDomainData(buf);
+        loudness.push(Math.sqrt(buf.reduce((t, v) => t + v * v, 0) / buf.length));
+      }
+    }
+    return { images, faceGreys, greys, gw: small.c.width, gh: small.c.height, jpegs: await Promise.all(jpegs), loudness, times, frameMs, seconds: (times[times.length - 1] ?? 0) / 1000 };
   } finally {
-    void ctx.close();
+    if (ctx) void ctx.close();
     tab.stop();
   }
 }

@@ -1,27 +1,24 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { patternInfo } from '../lib/rules/engine';
 import { validJob } from '../lib/jobs';
 import { IN_EXTENSION } from '../lib/config';
 import type { Evidence, SignalKind } from '../lib/types';
-import { Header, TrackContext, trackFor } from './components';
+import { Header } from './components';
 import { DataToggle } from './DataToggle';
 import { useWindowDrop } from './scanner';
-import { placeFor, screenFor, type Screen } from './routes';
+import { screenFor, type Screen } from './routes';
 import { CheckYourself } from './screens/CheckYourself';
 import { ScamGuide } from './screens/ScamGuide';
-import { EmailLinks } from './screens/EmailLinks';
-import { Invoice } from './screens/Invoice';
 import { KnownScams } from './screens/KnownScams';
 import { Media } from './screens/Media';
 import { Settings } from './screens/Settings';
 import { Tactics } from './screens/Tactics';
 import { Verdict } from './screens/Verdict';
-import { Voice } from './screens/Voice';
 import { useAnalysis } from './useAnalysis';
 
 /** A screen opens only when its evidence exists. */
 function hasEvidence(screen: Screen, ev: Evidence) {
-  const key = ({ tactics: 'tactics', email: 'email', invoice: 'invoice', voice: 'voice', media: 'media', known: 'known' } as const)[screen as 'tactics'];
+  const key = ({ tactics: 'tactics', media: 'media', known: 'known' } as const)[screen as 'tactics'];
   return !key || !!ev[key];
 }
 
@@ -93,19 +90,16 @@ export function App() {
   const open = (s: Screen) => setScreen(hasEvidence(s, a.evidence) ? s : 'verdict');
   const flagScreen = (kind: SignalKind) => {
     const s = screenFor(kind);
-    return hasEvidence(s, a.evidence) ? s : null;
+    return s && hasEvidence(s, a.evidence) ? s : null;
   };
 
   const ev = a.evidence;
   const tab = screen === 'verdict' || screen === 'directory' ? screen : undefined;
-  const detail = tab ? null : placeFor(screen);
-  const where = !a.hasInput || a.place !== 'paste' ? null : screen === 'verdict' || screen === 'paste' ? a.place : detail;
   const error = a.error;
   const newCheck = () => {
     a.clear();
     back();
   };
-  const track = useMemo(() => trackFor(a.verdict, 'idle'), [a.verdict]);
   const info = useCallback((name: string) => patternInfo(name, a.rules), [a.rules]);
 
   return (
@@ -116,7 +110,7 @@ export function App() {
           <span>Drop to check it</span>
         </div>
       )}
-      <Header where={where} demo={a.mode === 'demo'} tab={tab} onTab={setScreen} onSettings={() => setScreen('settings')} />
+      <Header pasted={a.hasInput && a.pasted} demo={a.mode === 'demo'} tab={tab} onTab={setScreen} onSettings={() => setScreen('settings')} />
 
       {error && (
         <div style={{ padding: '12px 16px 0' }}>
@@ -129,7 +123,6 @@ export function App() {
         </div>
       )}
 
-      <TrackContext.Provider value={a.hasInput ? track : null}>
       <div key={screen} className={`screen nav-${nav.dir}`}>
       {screen === 'verdict' && (
         <Verdict
@@ -158,11 +151,6 @@ export function App() {
       )}
       {screen === 'directory' && <ScamGuide seen={a.verdict.patterns} />}
       {screen === 'tactics' && ev.tactics && <Tactics data={ev.tactics} onBack={back} onPaste={() => setScreen('paste')} />}
-      {screen === 'email' && ev.email && <EmailLinks data={ev.email} onBack={back} onOpenInvoice={ev.invoice ? () => open('invoice') : a.emailOpen ? () => setScreen('paste') : undefined} />}
-      {screen === 'invoice' && ev.invoice && <Invoice data={ev.invoice} onBack={back} onOpenKnown={ev.known ? () => open('known') : undefined} />}
-      {screen === 'voice' && ev.voice && (
-        <Voice data={ev.voice} busy={!!a.busy} onBack={back} onRecordAgain={a.mode === 'live' && IN_EXTENSION ? () => void a.checkVoice() : undefined} />
-      )}
       {screen === 'known' && ev.known && <KnownScams data={ev.known} onBack={back} />}
       {screen === 'media' && ev.media && (
         <Media
@@ -181,11 +169,9 @@ export function App() {
       {screen === 'paste' && (
         <CheckYourself
           busy={!!a.busy}
-          emailOpen={a.emailOpen}
           onBack={back}
           onText={a.checkText}
           onFile={a.checkFile}
-          onAttached={a.checkAttachedInvoice}
           onVoice={a.checkVoice}
           onFrame={a.checkFrame}
           onDone={back}
@@ -193,15 +179,12 @@ export function App() {
       )}
       {screen === 'settings' && (
         <Settings
-          mode={a.mode}
           rulesVersion={a.rules.version}
-          knownCount={a.knownCount}
           onBack={back}
           onClear={newCheck}
         />
       )}
       </div>
-      </TrackContext.Provider>
     </>
   );
 }

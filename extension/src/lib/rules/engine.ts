@@ -17,9 +17,9 @@ export interface ScamPattern {
 
 export interface RulesConfig {
   version: number;
-  /** Signals that make a request fishy on their own. */
+  /** Signals that make a check fishy on their own. */
   alwaysFishy: SignalKind[];
-  /** Weight per signal; a request is fishy when the sum reaches `threshold`. */
+  /** Weight per signal; a check is fishy when the sum reaches `threshold`. */
   weights: Partial<Record<SignalKind, number>>;
   threshold: number;
   patterns: ScamPattern[];
@@ -29,16 +29,11 @@ export const DEFAULT_RULES: RulesConfig = {
   version: 17,
   // A file that says it was made by AI, or names the AI tool, is fishy whatever else is true.
   // So is a face that breaks up when a hand passes in front of it.
-  alwaysFishy: ['bank_account_changed', 'known_bad_account', 'known_bad_domain', 'unsafe_link', 'ai_label', 'ai_tool', 'liveness_failed'],
+  alwaysFishy: ['known_bad_account', 'known_bad_domain', 'unsafe_link', 'ai_label', 'ai_tool', 'liveness_failed'],
   weights: {
     // Per distinct tactic: one ("need it today") stays clear, three or more (urgent + secret + skip approval) is fishy.
     pressure_tactics: 1,
-    lookalike_sender: 3,
-    sender_auth_failed: 2,
     young_domain: 1,
-    pdf_edited: 2,
-    voice_score: 1,
-    face_score: 1,
     // Gemini's signs: "likely AI" or "likely edited" has strength 3 and is fishy on its own;
     // "something odd" has strength 1 and needs another red flag.
     picture_signs: 1,
@@ -60,23 +55,13 @@ export const DEFAULT_RULES: RulesConfig = {
   },
   threshold: 3,
   patterns: [
-    {
-      name: 'Vendor bank change',
-      requires: ['bank_account_changed'],
-      signs: [
-        'New account for a supplier you already pay',
-        'Asked for in a rush, outside the usual approval',
-        'Request comes from a boss or the supplier, not both',
-      ],
-    },
     { name: 'Pressure scam: urgent and secret', requires: ['pressure_tactics'] },
-    { name: 'Lookalike supplier invoice', requires: ['lookalike_sender', 'bank_account_changed'] },
     // What kind of scam the media points to. Names repeat where different evidence means the same scam.
     {
       name: 'Deepfake on a video call, with pressure',
       requires: ['video_signs', 'pressure_tactics'],
       signs: ['Someone you know asks, on video, for something urgent and secret', 'The face shows deepfake signs across frames'],
-      action: 'Leave the call and phone them back on the number on record.',
+      action: 'Leave the call and phone them back on a number you already have.',
     },
     {
       name: 'Deepfake video call',
@@ -88,7 +73,7 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'Real-time face swap',
       requires: ['liveness_failed'],
       signs: ['The face broke up when a hand passed in front of it'],
-      action: 'Don’t act on anything from this call. Phone them back on the number on record.',
+      action: 'Don’t act on anything from this call. Phone them back on a number you already have.',
     },
     {
       name: 'Fake camera feed',
@@ -100,19 +85,19 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'Cloned voice, with pressure',
       requires: ['voice_signs', 'pressure_tactics'],
       signs: ['A familiar voice asks for something urgent', 'The voice shows signs of being generated'],
-      action: 'Hang up and call them back on the number on record.',
+      action: 'Hang up and call them back on a number you already have.',
     },
     {
       name: 'Cloned voice',
       requires: ['voice_signs'],
       signs: ['The voice shows signs of being generated or cut together'],
-      action: 'Ask something only the real person would know, then call them back on the number on record.',
+      action: 'Ask something only the real person would know, then call them back on a number you already have.',
     },
     {
       name: 'Fake website copying a supplier',
       requires: ['lookalike_site'],
-      signs: ['The address is a near-copy of a supplier’s on record'],
-      action: 'Close it. Type the supplier’s address yourself, or call them on the number on record.',
+      signs: ['The address is a near-copy of a known supplier’s'],
+      action: 'Close it. Type the supplier’s address yourself, or call them on a number you already have.',
     },
     {
       name: 'Phishing or fake website',
@@ -130,19 +115,13 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'QR code scam (quishing)',
       requires: ['qr_risky'],
       signs: ['A QR code leads to a risky address, or a payment QR code was edited'],
-      action: 'Don’t scan it or pay with it. Pay only to details you already have on record.',
+      action: 'Don’t scan it or pay with it. Pay only to details you already know are theirs.',
     },
     {
       name: 'A known scam picture',
       requires: ['reported_before'],
       signs: ['The same picture was reported as a scam by other FISHY users'],
-      action: 'Treat it as fake. Confirm with the sender on the number on record.',
-    },
-    {
-      name: 'Doctored invoice',
-      requires: ['pdf_edited', 'bank_account_changed'],
-      signs: ['The invoice was edited after it was made', 'Its bank account differs from the one on record'],
-      action: 'Pay only to the account on record, after a call to the supplier.',
+      action: 'Treat it as fake. Check with the sender another way, on a number you already have.',
     },
     {
       name: 'Forged document',
@@ -177,19 +156,15 @@ export const DEFAULT_RULES: RulesConfig = {
   ],
 };
 
-/** Display order: hard evidence first, scores last (they are supporting signals, not proof). */
+/** Display order: hard evidence first, the weakest supporting signs last. */
 const ORDER: SignalKind[] = [
   'pressure_tactics',
-  'bank_account_changed',
-  'lookalike_sender',
   'known_bad_account',
   'known_bad_domain',
   'unsafe_link',
-  'sender_auth_failed',
   'young_domain',
   'ai_label',
   'ai_tool',
-  'pdf_edited',
   'edited_with',
   'picture_signs',
   'voice_signs',
@@ -205,12 +180,10 @@ const ORDER: SignalKind[] = [
   'qr_risky',
   'reported_before',
   'lipsync_off',
-  'voice_score',
-  'face_score',
 ];
 
 /** The signals that come from checking a picture, document, voice or video. */
-const MEDIA_KINDS = new Set<SignalKind>(['ai_label', 'ai_tool', 'edited_with', 'picture_signs', 'voice_signs', 'video_signs', 'document_signs', 'tamper_trace', 'video_frozen', 'voice_artifacts', 'liveness_failed', 'pdf_edited', 'site_signs', 'lookalike_site', 'site_risk', 'qr_risky', 'lipsync_off', 'reported_before']);
+const MEDIA_KINDS = new Set<SignalKind>(['ai_label', 'ai_tool', 'edited_with', 'picture_signs', 'voice_signs', 'video_signs', 'document_signs', 'tamper_trace', 'video_frozen', 'voice_artifacts', 'liveness_failed', 'site_signs', 'lookalike_site', 'site_risk', 'qr_risky', 'lipsync_off', 'reported_before']);
 /** Between two equally specific scams, the one the media points to comes first (0) — FISHY's focus. */
 const mediaFirst = (p: ScamPattern) => (p.requires.some((k) => MEDIA_KINDS.has(k)) ? 0 : 1);
 
@@ -234,7 +207,7 @@ export function decide(signals: Signal[], rules: RulesConfig = DEFAULT_RULES): V
       .map((p) => p.name),
   )];
 
-  return { level, flags, patterns, callAdvised: true };
+  return { level, flags, patterns };
 }
 
 /**

@@ -3,12 +3,10 @@ import { DetailHead, Icon, Privacy, Section } from '../components';
 
 interface Props {
   busy: boolean;
-  emailOpen: boolean;
   onBack: () => void;
   onText: (text: string) => Promise<void>;
   /** A picture, a PDF or a voice recording. */
   onFile: (file: File) => Promise<void>;
-  onAttached: () => Promise<void>;
   /** Record 10 s of the call in this tab. */
   onVoice: () => Promise<void>;
   /** Capture one frame of the video call in this tab. */
@@ -20,7 +18,7 @@ interface Props {
 const ACCEPT = 'image/*,application/pdf,.pdf,audio/*,.m4a,.mp3,.wav,.ogg,.webm,.opus';
 
 /** Check something: a file someone sent, the call you are in, or a message. */
-export function CheckYourself({ busy, emailOpen, onBack, onText, onFile, onAttached, onVoice, onFrame, onDone }: Props) {
+export function CheckYourself({ busy, onBack, onText, onFile, onVoice, onFrame, onDone }: Props) {
   const [text, setText] = useState('');
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -66,12 +64,6 @@ export function CheckYourself({ busy, emailOpen, onBack, onText, onFile, onAttac
               }}
             />
           </label>
-          {emailOpen && (
-            <button className="btn secondary" disabled={busy} onClick={() => take(onAttached)}>
-              {Icon.file(16)}
-              Check the PDF attached to this email
-            </button>
-          )}
         </Section>
 
         <Section title="The call you are in" aside="A video call open in a Chrome tab">
@@ -99,9 +91,9 @@ export function CheckYourself({ busy, emailOpen, onBack, onText, onFile, onAttac
           <div className="surface card-pad">
             <div className="field">
               <label htmlFor="paste" className="visually-hidden">
-                Message or meeting captions
+                Message
               </label>
-              <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste an email, a chat or the meeting captions…" />
+              <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste an email, a chat or a text message…" />
             </div>
             <button className="btn secondary" disabled={busy || !text.trim()} onClick={() => take(() => onText(text))}>
               Check this message

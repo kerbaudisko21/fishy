@@ -161,6 +161,46 @@ export function PitchChart({ pitch }: { pitch: number[] }) {
   );
 }
 
+/**
+ * The eyes over a video check: how open they are on each frame (eye aspect ratio), with a mark
+ * at each blink. The same look as the pitch chart. Breaks where no face was found.
+ */
+export function EyeChart({ ear, blinks, frameMs }: { ear: Array<number | null>; blinks: number[]; frameMs: number }) {
+  const seen = ear.filter((e): e is number => e !== null);
+  if (seen.length < 10) return null;
+  const top = Math.max(...seen) * 1.15 || 1;
+  const W = 300;
+  const H = 56;
+  const x = (i: number) => (i / Math.max(1, ear.length - 1)) * W;
+  const y = (e: number) => Math.min(H - 2, Math.max(2, H - (e / top) * H));
+  const paths: string[] = [];
+  let d = '';
+  ear.forEach((e, i) => {
+    if (e !== null) d += `${d ? 'L' : 'M'}${x(i).toFixed(1)},${y(e).toFixed(1)}`;
+    else if (d) {
+      paths.push(d);
+      d = '';
+    }
+  });
+  if (d) paths.push(d);
+  const secs = Math.round((ear.length * frameMs) / 1000);
+  return (
+    <figure className="pitch eyes" aria-label={`How open the eyes are over ${secs} seconds: ${blinks.length} blink${blinks.length === 1 ? '' : 's'}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        {blinks.map((b) => (
+          <rect key={b} className="eyes-blink" x={x(b) - 3} y={0} width={6} height={H} />
+        ))}
+        {paths.map((p, i) => (
+          <path key={i} d={p} />
+        ))}
+      </svg>
+      <figcaption>
+        Eyes open (line) and blinks (bars) over {secs} s, measured on this laptop
+      </figcaption>
+    </figure>
+  );
+}
+
 /** The frames of a video check, in time order. */
 export function Filmstrip({ frames, motion, onPick, picked }: { frames: string[]; motion?: number[]; onPick: (i: number) => void; picked: number }) {
   return (

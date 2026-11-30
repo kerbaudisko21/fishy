@@ -5,7 +5,7 @@ import { recordReplay, videoType } from '../../lib/replay-video';
 import type { MediaAssessment, MediaCheck } from '../../lib/types';
 import { DetailHead, Icon, Note, Privacy, SourceBadge } from '../components';
 import { useFirstSeen } from '../motion';
-import { DropZone, Filmstrip, HybridTrail, PitchChart, ScamType, ScoreRing, Stamp } from '../scanner';
+import { DropZone, EyeChart, Filmstrip, HybridTrail, PitchChart, ScamType, ScoreRing, Stamp } from '../scanner';
 
 interface Props {
   items: MediaCheck[];
@@ -323,6 +323,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
                   </li>
                 ))}
               </ul>
+              {item.forensics.face && <EyeChart {...item.forensics.face} />}
             </>
           )}
           {item.checks.length > 0 && (
@@ -376,7 +377,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
             <div className="media-verdict">
               <span className="row-title">File fingerprint (SHA-256)</span>
               <span className="row-detail mono hash">{item.sha256}</span>
-              <span className="row-detail">Keep it with the incident: it proves which file was checked.</span>
+              <span className="row-detail">Keep it with your report: it proves which file was checked.</span>
             </div>
           )}
         </div>
@@ -417,7 +418,7 @@ export function Media({ items, busy, focusId, onBack, onFile, patterns = [], pat
 
         <DropZone onFile={onFile} disabled={busy} compact />
 
-        <Privacy>The file’s marks, pixels, motion, voice and a website’s page are measured on this laptop. A picture, video frame or website screenshot goes to the cloud only when Gemini Nano isn’t available or isn’t sure; a voice clip always does. For a website, only its address is looked up. Nothing is stored.</Privacy>
+        <Privacy>The file’s marks, pixels, motion, the face (with a face model that runs on this laptop), voice and a website’s page are measured on this laptop. A picture, video frame or website screenshot goes to the cloud only when Gemini Nano isn’t available or isn’t sure; a voice clip always does. For a website, only its address is looked up. Nothing is stored.</Privacy>
       </main>
     </>
   );

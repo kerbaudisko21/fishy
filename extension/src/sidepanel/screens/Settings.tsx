@@ -113,15 +113,13 @@ function AiStats() {
 }
 
 interface Props {
-  mode: 'demo' | 'live';
   rulesVersion: number;
-  knownCount: number;
   onBack: () => void;
   onClear: () => void;
 }
 
 const NANO_TEXT: Record<NanoStatus, { title: string; detail: string }> = {
-  available: { title: 'Ready on this laptop', detail: 'Captions and emails are read by Gemini Nano. Nothing leaves the laptop.' },
+  available: { title: 'Ready on this laptop', detail: 'Messages and pictures are read by Gemini Nano. Nothing leaves the laptop.' },
   downloadable: { title: 'Not downloaded yet', detail: 'Until it is, FISHY reads with Gemini in the cloud, on redacted text only.' },
   downloading: { title: 'Downloading…', detail: 'Using Gemini in the cloud on redacted text until it finishes.' },
   unavailable: {
