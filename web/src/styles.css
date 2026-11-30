@@ -59,24 +59,28 @@ h1 mark { padding: 0 6px; }
 /* 2. Check: a paper band, the folder, then the result under it */
 .check { background: var(--surface-muted); }
 
-/* 3. How it works */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
-@media (min-width: 760px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; } }
-.steps li, .get-item { display: flex; flex-direction: column; gap: 10px; }
-.steps h3, .get-item h3 { font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
-.steps p, .get-item p { font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 38ch; }
-.step-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; background: var(--ink); color: var(--surface); }
-
-/* 4. Get FISHY: on ink */
+/* 3 and 4. How it works, Get FISHY: ruled rows, like a checklist in a case file */
+.ledger { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.ledger li { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.ledger-when { font-family: var(--font-head); font-weight: 800; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--brand-text); }
+.ledger h3 { font-size: clamp(26px, 3.4vw, 32px); font-weight: 900; text-transform: uppercase; letter-spacing: .01em; line-height: 1; }
+.ledger p { font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 60ch; }
+.ledger-action { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--font-head); font-weight: 800; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--marker); }
+.ledger-note { font-size: 14px; color: var(--muted); }
+@media (min-width: 760px) {
+  .ledger li { grid-template-columns: 200px minmax(0, 1fr) 220px; column-gap: 32px; align-items: baseline; }
+  .ledger-when { grid-column: 1; grid-row: 1 / span 2; }
+  .ledger h3, .ledger p { grid-column: 2; }
+  .ledger-action, .ledger-note { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center; text-align: right; }
+}
+/* On ink */
 .get { background: var(--ink); color: var(--surface); border-bottom-color: var(--marker); }
 .get .band-title { color: var(--surface); }
-.get-grid { display: grid; gap: 32px; }
-@media (min-width: 760px) { .get-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; } }
-.get-item p { color: var(--on-navy); }
-.get-item .muted { color: #a59d8b; }
-.get .step-icon { background: var(--marker); color: var(--ink); }
-.get .btn.primary { flex: none; background: var(--marker); color: var(--ink); align-self: flex-start; display: inline-flex; align-items: center; text-decoration: none; }
-.btn.small-btn { flex: none; min-height: 46px; padding: 0 20px; font-size: 18px; margin-top: 6px; }
+.ledger.on-ink { border-top-color: var(--marker); }
+.ledger.on-ink li { border-bottom-color: #3a352d; }
+.ledger.on-ink .ledger-when { color: var(--marker); font-size: 22px; letter-spacing: .06em; }
+.ledger.on-ink p { color: var(--on-navy); }
+.ledger.on-ink .ledger-note { color: #a59d8b; }
 
 /* ---------- The case folder: two tabs, one paper body ---------- */
 .folder-tabs { position: relative; display: flex; gap: 4px; }
@@ -212,7 +216,7 @@ summary { cursor: pointer; font-weight: 700; min-height: 36px; display: flex; al
 /* Hover only where there is a pointer that hovers: no stuck states on a phone. */
 @media (hover: hover) and (pointer: fine) {
   .bar-link:hover { background: var(--navy-2); color: var(--surface); }
-  .get .btn.primary:hover { background: #fff; color: var(--ink); }
+  .ledger-action:hover { text-decoration-color: var(--brand); }
   .bar-install:hover { background: var(--brand-text); }
   .folder-tab:not([aria-selected='true']):hover { color: var(--ink-2); }
   .dropzone:hover { background: var(--note); }

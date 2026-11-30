@@ -360,19 +360,19 @@ export function TryPage() {
             <h2 className="band-title" id="how-title">
               How it works
             </h2>
-            <ol className="steps">
+            <ol className="ledger">
               <li>
-                <span className="step-icon">{Icon.chip(20)}</span>
-                <h3>This device first</h3>
+                <span className="ledger-when">First</span>
+                <h3>This device</h3>
                 <p>The file’s own marks and measurements, and Gemini Nano when your browser has it. Nothing leaves your device for this part.</p>
               </li>
               <li>
-                <span className="step-icon">{Icon.cloud(20)}</span>
-                <h3>The cloud when needed</h3>
+                <span className="ledger-when">Then, if needed</span>
+                <h3>The cloud</h3>
                 <p>Gemini in the cloud answers when Nano isn’t there or isn’t sure, and always listens to voices. A message goes with names and numbers taken out.</p>
               </li>
               <li>
-                <span className="step-icon">{Icon.check(20)}</span>
+                <span className="ledger-when">Last</span>
                 <h3>What to do</h3>
                 <p>A verdict in plain words, the signs it’s based on, and the safe next step: check with the person another way.</p>
               </li>
@@ -386,33 +386,31 @@ export function TryPage() {
             <h2 className="band-title" id="get-title">
               Get FISHY
             </h2>
-            <div className="get-grid">
-              <div className="get-item">
-                <span className="step-icon">{Icon.extension(20)}</span>
-                <h3>On a laptop</h3>
+            <ul className="ledger on-ink">
+              <li>
+                <span className="ledger-when">On a laptop</span>
                 <p>The Chrome extension checks video calls, voices, websites and anything you right-click.</p>
-                <a className="btn primary small-btn" href={EXTENSION_URL} target="_blank" rel="noopener">
-                  Get the extension
+                <a className="ledger-action" href={EXTENSION_URL} target="_blank" rel="noopener">
+                  Get the extension →
                 </a>
-              </div>
-              <div className="get-item">
-                <span className="step-icon">{Icon.phone(20)}</span>
-                <h3>On Android</h3>
-                <p>Install this page as an app, then in WhatsApp: long-press a picture, video, voice note or message → Share → FISHY.</p>
+              </li>
+              <li>
+                <span className="ledger-when">On Android</span>
+                <p>Install this page as an app, then in WhatsApp long-press a picture, video, voice note or message → Share → FISHY.</p>
                 {installState.canInstall ? (
-                  <button className="btn primary small-btn" onClick={() => void installState.install()}>
-                    Install app
+                  <button className="ledger-action" onClick={() => void installState.install()}>
+                    Install app →
                   </button>
                 ) : (
-                  <p className="muted small">{installState.installed ? 'Installed on this device.' : 'Open this page in Chrome on Android, then tap Install.'}</p>
+                  <span className="ledger-note">{installState.installed ? 'Installed here.' : 'Open in Chrome on Android.'}</span>
                 )}
-              </div>
-              <div className="get-item">
-                <span className="step-icon">{Icon.phone(20)}</span>
-                <h3>On iPhone</h3>
+              </li>
+              <li>
+                <span className="ledger-when">On iPhone</span>
                 <p>In Safari: Share → Add to Home Screen. Then open FISHY and choose the file.</p>
-              </div>
-            </div>
+                <span className="ledger-note">No share menu on iPhone</span>
+              </li>
+            </ul>
           </div>
         </section>
       </main>

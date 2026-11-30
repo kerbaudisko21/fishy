@@ -2,6 +2,12 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.1 · 1 Dec 2026
+- A voice result never reads as safe: instead of a green "No clear signs", FISHY says it can't prove a voice is real and to call them back on a number you already have (a good clone passes the checks, as measured)
+- Results lead with the verdict and one reason; the evidence is folded under "See the evidence", and the weights (×3, ÷2) show only when you open "How is this scored?"
+- The web page's How it works and Get FISHY are ruled rows, like a checklist in a case file
+- Tried and not shipped: a longer voice prompt listing what cloned voices give away. On the same 60 real-world clips it caught the same 14 of 30 fakes but flagged 7 of 30 real voices instead of 3
+
 ## 1.4.0 · 1 Dec 2026
 - Gemini Nano measured on the device: the same 100 benchmark pictures run in Chrome with Nano. Nano alone caught 8% of AI pictures; asking the cloud when unsure (46 of 100) brought FISHY to 40%. Nano's answers now count for what they were measured to be worth, not as much as the cloud model's
 - Face-swapped videos measured: 5 consumer face swaps, each against its real original. The face-over-time signs read the same on both (the swaps keep the original's blinks and movement); Gemini caught 1 of 5 with no false alarm. "No blink" is now shown but not scored

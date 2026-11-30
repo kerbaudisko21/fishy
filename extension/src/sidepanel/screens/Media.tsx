@@ -222,6 +222,8 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [focused]);
+  // The weights (×3, ÷2) are for people who ask how it's scored, not for the first look.
+  const [showOdds, setShowOdds] = useState(false);
   const s = scoreMedia(item);
   const voice = item.kind === 'voice';
   const g = item.gemini;
@@ -262,6 +264,15 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
         )}
       </div>
 
+      {voice && !pending && s.band !== 'high' && (
+        <p className="voice-caution">
+          {Icon.phone(14)}
+          <span>
+            FISHY can’t prove a voice is real: a good clone passes these checks. <strong>If it asks you to act, call them back on a number you already have.</strong>
+          </span>
+        </p>
+      )}
+
       <HybridTrail item={item} />
 
       {item.kind === 'frame' && !item.challenge && !pending && onChallenge && (
@@ -284,20 +295,20 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
       )}
 
       {s.factors.some((f) => f.lr !== undefined) && (
-        <details className="fold" open>
+        <details className="fold">
           <summary>
-            Why <span className="fold-count">{s.reasons.length}</span>
+            See the evidence <span className="fold-count">{s.reasons.length}</span>
           </summary>
           <ul className="why-list">
             {s.factors.map((f, i) => (
               <li key={i} className={f.lr === undefined ? 'detail' : undefined}>
                 {f.pin !== undefined && <span className="pin-num inline" aria-label={`Box ${f.pin} on the picture`}>{f.pin}</span>}
                 <span>{f.text}</span>
-                {f.lr !== undefined && <span className={`odds ${f.lr >= 1 ? 'up' : 'down'}`} title="How much this sign changed the odds">{lrLabel(f.lr)}</span>}
+                {showOdds && f.lr !== undefined && <span className={`odds ${f.lr >= 1 ? 'up' : 'down'}`} title="How much this sign changed the odds">{lrLabel(f.lr)}</span>}
               </li>
             ))}
           </ul>
-          <details className="odds-how">
+          <details className="odds-how" onToggle={(e) => setShowOdds(e.currentTarget.open)}>
             <summary>How is this scored?</summary>
             <p>
               It starts at {Math.round(s.prior * 100)}%, about how often something people doubt turns out fake. Each sign multiplies the odds by its weight (×3 makes fake three times as likely); similar signs count less each. The weights come from published research where it exists, and are FISHY’s estimates where it doesn’t. Signs, not proof.

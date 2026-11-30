@@ -65,6 +65,7 @@ export function Verdict(p: Props) {
     .filter((x) => x.s.score !== null)
     .sort((a, b) => b.s.score! - a.s.score!)[0];
   const high = strongest?.s.band === 'high';
+  const voiceChecked = (p.media ?? []).some((m) => m.kind === 'voice' && m.gemini !== undefined);
 
   const hero: { tone: Tone; pill: string; title: string; line: string } = waiting
     ? { tone: 'navy', pill: 'Ready', title: 'Is it real?', line: 'Check it before you act on it.' }
@@ -80,7 +81,10 @@ export function Verdict(p: Props) {
         : p.readerFailed
           ? // Nothing found, but Gemini never read it: not a clean result.
             { tone: 'navy', ...PARTLY_CHECKED }
-          : { tone: 'green', pill: 'No clear signs', title: 'No clear signs.', line: 'A good fake can pass every check: if it matters, check with them another way.' };
+          : voiceChecked
+            ? // A cloned voice often passes every check (FISHY's evaluation): never green for a voice.
+              { tone: 'navy', pill: 'Voice', title: 'Can’t confirm it’s real.', line: 'FISHY can’t prove a voice is real. If it asks you to act, call them back on a number you already have.' }
+            : { tone: 'green', pill: 'No clear signs', title: 'No clear signs.', line: 'A good fake can pass every check: if it matters, check with them another way.' };
 
   // Motion: the result plays in once per new result; the hero text replays on every change.
   const sig = waiting ? 'waiting' : `${verdict.level}:${verdict.flags.map((f) => f.kind).join(',')}:${strongest?.s.score ?? ''}`;
