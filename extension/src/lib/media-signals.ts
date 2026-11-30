@@ -48,9 +48,10 @@ export function mediaSignals(items: MediaCheck[]): Signal[] {
     }
     const lips = hints.find((h) => h.id === 'lipsync');
     if (lips && first('lipsync_off')) out.push({ kind: 'lipsync_off', step: 'check', source: 'on_device', title: 'Mouth and voice out of step', detail: `${lips.text} A sign, not proof.` });
-    const reported = hints.find((h) => h.id === 'reported');
+    // One report or several (three or more people: 'reported_many').
+    const reported = hints.find((h) => h.id === 'reported' || h.id === 'reported_many');
     if (reported && first('reported_before')) out.push({ kind: 'reported_before', step: 'match', source: 'cloud', title: 'Reported as a scam before', detail: reported.text });
-    const voiceHints = m.kind === 'voice' ? hints.filter((h) => h.id !== 'reported') : [];
+    const voiceHints = m.kind === 'voice' ? hints.filter((h) => h.id !== 'reported' && h.id !== 'reported_many') : [];
     if (voiceHints.length && first('voice_artifacts')) {
       out.push({ kind: 'voice_artifacts', step: 'check', source: 'on_device', title: 'Odd measurements in the voice', detail: `${voiceHints[0].text} A sign, not proof.`, strength: voiceHints.some((h) => h.strength === 2) ? 2 : 1 });
     }
