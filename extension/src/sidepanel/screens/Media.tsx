@@ -273,6 +273,8 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
         </p>
       )}
 
+      {s.score !== null && <ScoreScale score={s.score} />}
+
       <HybridTrail item={item} />
 
       {item.kind === 'frame' && !item.challenge && !pending && onChallenge && (
@@ -311,7 +313,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
           <details className="odds-how" onToggle={(e) => setShowOdds(e.currentTarget.open)}>
             <summary>How is this scored?</summary>
             <p>
-              It starts at {Math.round(s.prior * 100)}%, about how often something people doubt turns out fake. Each sign multiplies the odds by its weight (×3 makes fake three times as likely); similar signs count less each. The weights come from published research where it exists, and are FISHY’s estimates where it doesn’t. Signs, not proof.
+              The score is how likely FISHY thinks it is to be fake, from 0 to 100. It starts at {Math.round(s.prior * 100)}, about how often something people doubt turns out fake. Each sign multiplies the odds by its weight (×3 makes fake three times as likely, ÷2 half as likely); similar signs count less each. 0–24 is <strong>Looks OK</strong>, 25–59 <strong>Suspect</strong> (take a closer look), 60–100 <strong>Fishy</strong>. The weights come from FISHY’s own tests on public data where it has them, from published research, or are estimates; docs/checks.md lists each one. Signs, not proof.
             </p>
           </details>
         </details>
@@ -432,5 +434,24 @@ export function Media({ items, busy, focusId, onBack, onFile, patterns = [], pat
         <Privacy>The file’s marks, pixels, motion, the face (with a face model that runs on this laptop), voice and a website’s page are measured on this laptop. A picture, video frame or website screenshot goes to the cloud only when Gemini Nano isn’t available or isn’t sure; a voice clip always does. For a website, only its address is looked up. Nothing is stored.</Privacy>
       </main>
     </>
+  );
+}
+
+/** Where a score sits: Looks OK (0–24), Suspect (25–59), Fishy (60–100), with a marker at the score. */
+function ScoreScale({ score }: { score: number }) {
+  return (
+    <div className="scale" role="img" aria-label={`Score ${score} of 100: ${score >= 60 ? 'Fishy' : score >= 25 ? 'Suspect' : 'Looks OK'}`}>
+      <div className="scale-bar">
+        <span className="scale-zone low" style={{ width: '25%' }} />
+        <span className="scale-zone some" style={{ width: '35%' }} />
+        <span className="scale-zone high" style={{ width: '40%' }} />
+        <span className="scale-mark" style={{ left: `${Math.min(99, Math.max(1, score))}%` }} />
+      </div>
+      <div className="scale-labels" aria-hidden="true">
+        <span style={{ width: '25%' }}>Looks OK</span>
+        <span style={{ width: '35%' }}>Suspect</span>
+        <span style={{ width: '40%' }}>Fishy</span>
+      </div>
+    </div>
   );
 }

@@ -257,8 +257,18 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
                 <span className="score-of">/100</span>
                 <strong>{BAND_LABEL[score.band]}</strong>
               </div>
-              <div className="bar-meter" role="img" aria-label={`FISHY score ${score.score} out of 100`}>
-                <span style={{ width: `${score.score}%` }} />
+              <div className="scale" role="img" aria-label={`Score ${score.score} of 100: ${score.score >= 60 ? 'Fishy' : score.score >= 25 ? 'Suspect' : 'Looks OK'}`}>
+                <div className="scale-bar">
+                  <span className="scale-zone low" style={{ width: '25%' }} />
+                  <span className="scale-zone some" style={{ width: '35%' }} />
+                  <span className="scale-zone high" style={{ width: '40%' }} />
+                  <span className="scale-mark" style={{ left: `${Math.min(99, Math.max(1, score.score))}%` }} />
+                </div>
+                <div className="scale-labels" aria-hidden="true">
+                  <span style={{ width: '25%' }}>Looks OK · 0–24</span>
+                  <span style={{ width: '35%' }}>Suspect · 25–59</span>
+                  <span style={{ width: '40%' }}>Fishy · 60–100</span>
+                </div>
               </div>
               {score.reasons.length > 0 && (
                 <ul className="why-list">

@@ -229,3 +229,13 @@ summary { cursor: pointer; font-weight: 700; min-height: 36px; display: flex; al
   .folder-marker, .folder-tab, .drop-icon, .bar-meter span, .btn, .dropzone { transition: none !important; }
   .tape-band, .dropzone.busy .drop-icon { animation: none !important; }
 }
+
+/* Where the score sits: three bands and a marker (as in the extension). */
+.scale { display: flex; flex-direction: column; gap: 6px; }
+.scale-bar { position: relative; display: flex; height: 12px; }
+.scale-zone { height: 100%; }
+.scale-zone.low { background: var(--ok-bg); box-shadow: inset 0 0 0 1px var(--ok-line); }
+.scale-zone.some { background: var(--amber-bg); box-shadow: inset 0 0 0 1px var(--amber-line); }
+.scale-zone.high { background: var(--danger-bg); box-shadow: inset 0 0 0 1px #e8b2a8; }
+.scale-mark { position: absolute; top: -5px; width: 5px; height: 22px; margin-left: -2.5px; background: var(--ink); }
+.scale-labels { display: flex; font-family: var(--font-head); font-weight: 800; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
