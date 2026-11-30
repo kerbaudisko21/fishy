@@ -2,6 +2,14 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.2 · 1 Dec 2026
+- Video check judges the face, not the page: the frames Gemini sees are cropped to the face, and Gemini is told to ignore titles, captions and comments and never to use who someone is or looks like (it had recognised a famous deepfake from the YouTube title)
+- The score shows where it sits: a three-part scale under every result, Looks OK 0–24 · Suspect 25–59 · Fishy 60–100, and "How is this scored?" explains the bands
+- General, not about payments: a picture of a person with signs of AI or editing is now "AI-made or edited picture" (or "Edited picture"), with advice that fits any picture, instead of "Doctored picture or payment screenshot" and "check your own bank account"
+- "Deepfake video" gives advice for a live call and for a recorded video; a few other lines no longer assume money ("call before money moves", "not for a receipt or proof of payment")
+- Guard tests: no scam type talks about banks or payments except a payment QR code; a clean picture gets no scam type
+- Video check: FISHY says it's stepping out of the picture for 6 seconds before its window hides, and the window always comes back by itself (after 20 s at most) even if a capture hangs
+
 ## 1.4.1 · 1 Dec 2026
 - A voice result never reads as safe: instead of a green "No clear signs", FISHY says it can't prove a voice is real and to call them back on a number you already have (a good clone passes the checks, as measured)
 - Results lead with the verdict and one reason; the evidence is folded under "See the evidence", and the weights (×3, ÷2) show only when you open "How is this scored?"

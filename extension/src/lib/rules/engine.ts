@@ -26,7 +26,7 @@ export interface RulesConfig {
 }
 
 export const DEFAULT_RULES: RulesConfig = {
-  version: 17,
+  version: 18,
   // A file that says it was made by AI, or names the AI tool, is fishy whatever else is true.
   // So is a face that breaks up when a hand passes in front of it.
   alwaysFishy: ['known_bad_account', 'known_bad_domain', 'unsafe_link', 'ai_label', 'ai_tool', 'liveness_failed'],
@@ -64,10 +64,10 @@ export const DEFAULT_RULES: RulesConfig = {
       action: 'Leave the call and phone them back on a number you already have.',
     },
     {
-      name: 'Deepfake video call',
+      name: 'Deepfake video',
       requires: ['video_signs'],
       signs: ['The face changes in ways a real face doesn’t, from frame to frame'],
-      action: 'Ask them to pass a hand slowly across their face, then check the video again.',
+      action: 'On a call, ask them to pass a hand slowly across their face and check again. A recorded video isn’t proof: check with the person another way.',
     },
     {
       name: 'Real-time face swap',
@@ -130,28 +130,28 @@ export const DEFAULT_RULES: RulesConfig = {
       action: 'Ask the sender for the original, and confirm it with them by phone.',
     },
     {
-      name: 'AI-made picture or receipt',
+      name: 'AI-made picture',
       requires: ['ai_label'],
       signs: ['The file itself says it was made by AI'],
       action: 'Don’t accept it as proof. Ask for the original from its source.',
     },
     {
-      name: 'AI-made picture or receipt',
+      name: 'AI-made picture',
       requires: ['ai_tool'],
       signs: ['An AI image generator is named in the file'],
       action: 'Don’t accept it as proof. Ask for the original from its source.',
     },
     {
-      name: 'Doctored picture or payment screenshot',
+      name: 'Edited picture',
       requires: ['tamper_trace'],
-      signs: ['One part of the picture differs from the rest, as when something is pasted in'],
-      action: 'Check your own bank account or the original source, never the picture.',
+      signs: ['The file shows traces of editing after it was taken'],
+      action: 'Don’t take it as proof. Ask the sender for the original, or check with the person another way.',
     },
     {
-      name: 'Doctored picture or payment screenshot',
+      name: 'AI-made or edited picture',
       requires: ['picture_signs'],
       signs: ['The picture shows signs of AI or editing'],
-      action: 'Check your own bank account or the original source, never the picture.',
+      action: 'Don’t take it as proof. Ask the sender for the original, or check with the person another way.',
     },
   ],
 };

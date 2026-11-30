@@ -540,3 +540,13 @@ button.pin-box:focus-visible { outline: 3px solid var(--marker); outline-offset:
 /* A voice can't be proven real: said under every voice result that isn't "Fishy". */
 .voice-caution { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--note); color: var(--ink); font-size: 13.5px; line-height: 1.45; }
 .voice-caution svg { flex: none; margin-top: 2px; }
+
+/* Where the score sits: three bands and a marker. */
+.scale { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 0; }
+.scale-bar { position: relative; display: flex; height: 8px; border-radius: 2px; overflow: visible; }
+.scale-zone { height: 100%; }
+.scale-zone.low { background: var(--ok-bg); box-shadow: inset 0 0 0 1px var(--ok-line); }
+.scale-zone.some { background: var(--amber-bg); box-shadow: inset 0 0 0 1px var(--amber-line); }
+.scale-zone.high { background: var(--danger-bg); box-shadow: inset 0 0 0 1px #e8b2a8; }
+.scale-mark { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; background: var(--ink); border-radius: 1px; }
+.scale-labels { display: flex; font-family: var(--font-head); font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

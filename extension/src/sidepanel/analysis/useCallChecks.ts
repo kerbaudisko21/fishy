@@ -69,10 +69,10 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
         const model = loadFaceModel();
         model.catch(() => undefined);
         const says = (left: number) => setBusy(challenge ? `Watching the hand pass… keep it slow (${left} s)` : `Watching the video… ${left} s`);
-        says(6);
+        setBusy(challenge ? 'FISHY steps out of the picture for 6 s while it watches the hand pass. It comes back by itself.' : 'FISHY steps out of the picture for 6 s while it watches the video. It comes back by itself.');
         // In the floating window, step out of the picture while it captures.
         const tabId = tab.id;
-        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says }), 120);
+        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says }), 120, 1800);
         goLive();
         setBusy('Following the face on this laptop…');
         const landmarks = await model
@@ -96,7 +96,9 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
           count,
           challenge,
         });
-        const chosen = lab.picks.map((i) => clip.jpegs[i]);
+        // Gemini judges the face, not the page around it: the frames are cropped to the face (with
+        // room around it for the hair, ears and edges), so a video's title or comments can't decide.
+        const chosen = await cropToFace(lab.picks.map((i) => clip.jpegs[i]), lab.picks.map((i) => landmarks?.[i] ?? null), clip.images[0]?.width ?? FACE_W);
         const bitmaps = await Promise.all(chosen.map((b) => createImageBitmap(b)));
         const sheet = await makeSheet(bitmaps, bitmaps[0].width, bitmaps[0].height);
         const id = newId();
@@ -274,4 +276,38 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
   }, [goLive, putMedia]);
 
   return { checkVoice, checkFrame, checkLipSync, watch, startWatch, stopWatch };
+}
+
+/**
+ * The picked frames cropped to the face: the box around every landmark in them, widened by 60% on
+ * each side (square-ish, at least a third of the frame). Without a face, the frames stay whole.
+ * `faceW`: the width the landmarks were measured at.
+ */
+async function cropToFace(jpegs: Blob[], marks: Array<ArrayLike<number> | null>, faceW: number): Promise<Blob[]> {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const m of marks) {
+    if (!m) continue;
+    for (let i = 0; i + 1 < m.length; i += 2) {
+      x0 = Math.min(x0, m[i]); x1 = Math.max(x1, m[i]);
+      y0 = Math.min(y0, m[i + 1]); y1 = Math.max(y1, m[i + 1]);
+    }
+  }
+  if (!Number.isFinite(x0) || !jpegs.length) return jpegs;
+  const first = await createImageBitmap(jpegs[0]);
+  const W = first.width, H = first.height;
+  first.close();
+  const k = W / faceW;
+  const cx = ((x0 + x1) / 2) * k, cy = ((y0 + y1) / 2) * k;
+  const side = Math.min(Math.max(W, H), Math.max((x1 - x0) * k, (y1 - y0) * k) * 2.2, Math.max(W, H)) ;
+  const w = Math.min(W, Math.max(side, W / 3)), h = Math.min(H, Math.max(side, H / 3));
+  const sx = Math.max(0, Math.min(W - w, cx - w / 2)), sy = Math.max(0, Math.min(H - h, cy - h / 2));
+  return Promise.all(
+    jpegs.map(async (b) => {
+      const bm = await createImageBitmap(b, Math.round(sx), Math.round(sy), Math.round(w), Math.round(h));
+      const c = new OffscreenCanvas(bm.width, bm.height);
+      c.getContext('2d')!.drawImage(bm, 0, 0);
+      bm.close();
+      return c.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    }),
+  );
 }
