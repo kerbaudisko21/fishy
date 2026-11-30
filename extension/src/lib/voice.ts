@@ -1,8 +1,17 @@
 import { grey } from './forensics/video-math';
+import { captureInOffscreen, inCapturedTab } from './offscreen-capture';
+
+/** How long the voice check listens to the call. */
+export const VOICE_SECONDS = 20;
+/** How long the video check watches the call. */
+export const VIDEO_SECONDS = 10;
 
 /**
  * R8 · Records a short clip of the meeting's audio, only when the user clicks "Check this voice".
- * Uses chrome.tabCapture from the side panel; the user keeps hearing the meeting while it records.
+ * Uses chrome.tabCapture; the user keeps hearing the meeting while it records. In the side panel
+ * the capture is played back from there. In the floating window (a frame inside the captured tab)
+ * it can't be: Chrome mutes everything the captured tab plays, so the capture runs in FISHY's
+ * hidden offscreen page instead, outside the tab, and plays back from there.
  * The clip stays in memory and is sent once to the voice-check function, then dropped.
  */
 export interface Clip {
@@ -15,16 +24,35 @@ export interface Clip {
 
 const BARS = 40;
 
-export async function recordTabClip(tabId: number, seconds = 10, onTick?: (left: number) => void): Promise<Clip> {
-  const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+export async function recordTabClip(tabId: number, seconds = VOICE_SECONDS, onTick?: (left: number) => void): Promise<Clip> {
+  if (inCapturedTab()) {
+    const stopTicks = ticker(seconds, onTick);
+    try {
+      return await captureInOffscreen('voice', { seconds });
+    } finally {
+      stopTicks();
+    }
+  }
+  return recordClip(await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }), seconds, onTick);
+}
+
+/** A countdown in whole seconds, for a capture that runs elsewhere. */
+function ticker(seconds: number, onTick?: (left: number) => void) {
+  let left = seconds;
+  onTick?.(left);
+  const t = window.setInterval(() => left > 1 && onTick?.(--left), 1000);
+  return () => window.clearInterval(t);
+}
+
+/** Records `seconds` of a captured tab's sound (a stream id from chrome.tabCapture), played back as it records. */
+export async function recordClip(streamId: string, seconds: number, onTick?: (left: number) => void): Promise<Clip> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } } as unknown as MediaTrackConstraints,
     video: false,
   });
 
   // Capturing a tab mutes it for the user; play it back so the meeting stays audible.
-  // In the floating window (a frame on the page) Chrome starts audio suspended: resume it, or the
-  // person hears silence for the 10 seconds.
+  // Chrome can start audio suspended: resume it, or the person hears silence while it records.
   const ctx = new AudioContext();
   if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
   const source = ctx.createMediaStreamSource(stream);
@@ -103,7 +131,10 @@ export interface TabVideo {
 }
 
 export async function openTabVideo(tabId: number, withAudio = false): Promise<TabVideo> {
-  const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+  return openStreamVideo(await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }), withAudio);
+}
+
+export async function openStreamVideo(streamId: string, withAudio = false): Promise<TabVideo> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: withAudio ? ({ mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } } as unknown as MediaTrackConstraints) : false,
     video: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId, maxWidth: 1920, maxHeight: 1080 } } as unknown as MediaTrackConstraints,
@@ -229,11 +260,70 @@ export interface FaceClip {
  * the face model, and (with `keep`) larger JPEGs to show and send. With `audio` the call stays
  * audible (the capture is played back) and its loudness is measured per frame. Nothing is recorded.
  */
-export async function recordFaceClip(
-  tabId: number,
-  opts: { seconds: number; fps: number; audio?: boolean; keep?: boolean; mask?: Mask | null; onTick?: (left: number) => void },
-): Promise<FaceClip> {
-  const tab = await openTabVideo(tabId, !!opts.audio);
+export interface FaceClipOptions {
+  seconds: number;
+  fps: number;
+  audio?: boolean;
+  keep?: boolean;
+  mask?: Mask | null;
+  onTick?: (left: number) => void;
+}
+
+export async function recordFaceClip(tabId: number, opts: FaceClipOptions): Promise<FaceClip> {
+  // With sound, in the floating window: capture outside the tab so the call stays audible (see above).
+  if (opts.audio && inCapturedTab()) {
+    const stopTicks = ticker(opts.seconds, opts.onTick);
+    try {
+      const raw = await captureInOffscreen('face', { seconds: opts.seconds, fps: opts.fps, mask: opts.mask ?? null });
+      return await faceClipFromJpegs(raw, !!opts.keep);
+    } finally {
+      stopTicks();
+    }
+  }
+  return recordStreamFaceClip(await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }), opts);
+}
+
+/** What the offscreen page sends back for a face clip: the frames as JPEGs, the rest as measured. */
+export interface RawFaceClip {
+  jpegs: Blob[];
+  loudness: number[];
+  times: number[];
+  frameMs: number;
+  seconds: number;
+}
+
+/** Rebuilds the small frames for the face model and the grey copies from the kept JPEGs. */
+export async function faceClipFromJpegs(raw: RawFaceClip, keep: boolean): Promise<FaceClip> {
+  const first = await createImageBitmap(raw.jpegs[0]);
+  const vw = first.width;
+  const vh = first.height;
+  first.close();
+  const canvas = (w: number) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = Math.max(1, Math.round((w * vh) / vw));
+    return { c, x: c.getContext('2d', { willReadFrequently: true })! };
+  };
+  const face = canvas(FACE_W);
+  const small = canvas(GREY_W);
+  const images: ImageData[] = [];
+  const faceGreys: Uint8Array[] = [];
+  const greys: Uint8Array[] = [];
+  for (const j of raw.jpegs) {
+    const b = await createImageBitmap(j);
+    face.x.drawImage(b, 0, 0, face.c.width, face.c.height);
+    const img = face.x.getImageData(0, 0, face.c.width, face.c.height);
+    images.push(img);
+    faceGreys.push(grey(img.data));
+    small.x.drawImage(b, 0, 0, small.c.width, small.c.height);
+    greys.push(grey(small.x.getImageData(0, 0, small.c.width, small.c.height).data));
+    b.close();
+  }
+  return { images, faceGreys, greys, gw: small.c.width, gh: small.c.height, jpegs: keep ? raw.jpegs : [], loudness: raw.loudness, times: raw.times, frameMs: raw.frameMs, seconds: raw.seconds };
+}
+
+export async function recordStreamFaceClip(streamId: string, opts: FaceClipOptions): Promise<FaceClip> {
+  const tab = await openStreamVideo(streamId, !!opts.audio);
   const ctx = opts.audio ? new AudioContext() : null;
   try {
     let analyser: AnalyserNode | null = null;

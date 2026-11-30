@@ -7,6 +7,8 @@ import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   plugins: [react(), crx({ manifest })],
+  // The offscreen page (records the call for the floating window) isn't in the manifest, so build it too.
+  build: { rollupOptions: { input: { offscreen: 'src/offscreen/index.html' } } },
   // Version, commit and build time, shown in Settings.
   define: buildDefine(pkg.version),
   server: {

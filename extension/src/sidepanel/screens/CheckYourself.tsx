@@ -7,7 +7,7 @@ interface Props {
   onText: (text: string) => Promise<void>;
   /** A picture, a PDF or a voice recording. */
   onFile: (file: File) => Promise<void>;
-  /** Record 10 s of the call in this tab. */
+  /** Record 20 s of the call in this tab. */
   onVoice: () => Promise<void>;
   /** Capture one frame of the video call in this tab. */
   onFrame: () => Promise<void>;
@@ -80,7 +80,7 @@ export function CheckYourself({ busy, onBack, onText, onFile, onVoice, onFrame, 
               <span className="start-icon">{Icon.mic(18)}</span>
               <span className="grow">
                 <span className="row-title">Check the voice</span>
-                <span className="row-detail">Records 10 seconds of the call. You keep hearing it.</span>
+                <span className="row-detail">Records 20 seconds of the call. You keep hearing it.</span>
               </span>
               <span className="flag-chevron">{Icon.chevron(16)}</span>
             </button>

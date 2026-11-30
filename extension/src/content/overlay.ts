@@ -155,11 +155,11 @@ function toggle() {
     if (e.source !== frame.contentWindow) return;
     const data = e.data as { fishy?: string } | null;
     // Stepping out of the picture never lasts: if "show" never comes (a capture that hung), the
-    // window comes back by itself after 20 s.
+    // window comes back by itself after 30 s.
     if (data?.fishy === 'hide') {
       win.classList.add('hidden');
       clearTimeout(backTimer);
-      backTimer = setTimeout(() => win.classList.remove('hidden'), 20_000);
+      backTimer = setTimeout(() => win.classList.remove('hidden'), 30_000);
     }
     if (data?.fishy === 'show') {
       clearTimeout(backTimer);

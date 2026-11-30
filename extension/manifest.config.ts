@@ -18,12 +18,14 @@ export default defineManifest({
   action: { default_title: 'Open FISHY', default_icon: icons },
   side_panel: { default_path: 'src/sidepanel/index.html' },
   background: { service_worker: 'src/background/service-worker.ts', type: 'module' },
-  // tabCapture: the voice check records a 10-second clip of the meeting, only on the user's click (R8).
+  // tabCapture: the voice check records 20 seconds of the meeting, only on the user's click (R8).
+  // offscreen: from the floating window, the recording runs in a hidden page outside the tab, so the
+  // call's sound keeps playing (Chrome mutes everything a captured tab plays itself).
   // No 'tabs': FISHY never reads a tab's address or title (security review L4).
   // activeTab: clicking the FISHY icon on the call's tab is what lets Chrome capture that tab.
   // scripting: the toolbar icon puts the floating window on the page it was clicked on.
   // contextMenus: right-click a picture, video, link, selected text or page to check it.
-  permissions: ['sidePanel', 'storage', 'tabCapture', 'activeTab', 'scripting', 'contextMenus'],
+  permissions: ['sidePanel', 'storage', 'tabCapture', 'activeTab', 'scripting', 'contextMenus', 'offscreen'],
   // Only when the person switches on "Warn me about risky websites" in Settings (asked at that moment,
   // never at install): every page is checked on the laptop, nothing is sent.
   optional_host_permissions: ['<all_urls>'],
@@ -32,7 +34,7 @@ export default defineManifest({
     _execute_action: { suggested_key: { default: 'Alt+Shift+F' }, description: 'Open FISHY' },
     'check-website': { suggested_key: { default: 'Alt+Shift+W' }, description: 'Check this website' },
     'check-face': { suggested_key: { default: 'Alt+Shift+V' }, description: 'Check the face on this video call' },
-    'check-voice': { suggested_key: { default: 'Alt+Shift+A' }, description: 'Check the voice on this call (10 s)' },
+    'check-voice': { suggested_key: { default: 'Alt+Shift+A' }, description: 'Check the voice on this call (20 s)' },
   },
   // 'wasm-unsafe-eval' lets the panel run the face model's WebAssembly (MediaPipe, bundled in the
   // extension: no remote code). Everything else stays at the MV3 default: scripts from the extension only.

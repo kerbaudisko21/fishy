@@ -1,3 +1,5 @@
+// First: in the floating window, Gemini Nano reaches FISHY's offscreen page on sites that block it.
+import './nano-relay-setup';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/fonts.css';

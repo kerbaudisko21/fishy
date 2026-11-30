@@ -14,7 +14,7 @@ import { lipSync, lipSyncHint } from '../../lib/forensics/lipsync';
 import { sprtPosition, sprtStep, startSprt } from '../../lib/forensics/sprt';
 import { geminiLR, HINT_LR } from '../../lib/media-score';
 import { overlayMask } from '../../lib/overlay-mask';
-import { FACE_W, grabFrames, makeSheet, openTabVideo, recordFaceClip, recordTabClip, type FaceClip, type TabVideo } from '../../lib/voice';
+import { FACE_W, grabFrames, makeSheet, openTabVideo, recordFaceClip, recordTabClip, VIDEO_SECONDS, VOICE_SECONDS, type FaceClip, type TabVideo } from '../../lib/voice';
 import type { CheckStore } from './store';
 import { activeTab, withPanelHidden } from './tab';
 
@@ -34,14 +34,14 @@ export interface WatchState {
 export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mime: string, name: string, levels?: number[], live?: boolean) => Promise<void>) {
   const { goLive, setError, setBusy, putMedia, askGemini } = store;
 
-  /** Records 10 s of the call in this tab, only on the user's click, and has Gemini listen to it. */
+  /** Records 20 s of the call in this tab, only on the user's click, and has Gemini listen to it. */
   const checkVoice = useCallback(async () => {
     if (!IN_EXTENSION) return setError('Open this in the extension to record the call.');
     const tab = await activeTab();
     if (tab?.id === undefined) return setError('Open the call’s tab first.');
     setError(null);
     try {
-      const clip = await recordTabClip(tab.id, 10, (left) => setBusy(`Recording the voice… ${left} s`));
+      const clip = await recordTabClip(tab.id, VOICE_SECONDS, (left) => setBusy(`Recording the voice… ${left} s`));
       await checkVoiceClip(clip.blob, clip.mime, `${clip.seconds} s of the call`, clip.levels, true);
     } catch (e) {
       setError(captureError('voice', e));
@@ -50,7 +50,7 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
   }, [checkVoiceClip]);
 
   /**
-   * Six seconds of the video call in this tab, only on the user's click, about 8 frames a second.
+   * Ten seconds of the video call in this tab, only on the user's click, about 8 frames a second.
    * The laptop checks whether the picture moves and follows the face over time (blinks, shaking
    * landmarks, a flickering face edge, a lost or jumping face, the mouth against the voice); then
    * Gemini compares the oddest frames side by side (on the laptop first), told which were flagged.
@@ -62,17 +62,17 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
       const tab = await activeTab();
       if (tab?.id === undefined) return setError('Open the call’s tab first.');
       setError(null);
-      // Gemini still sees 9 frames (12 during the hand check), picked from about 48.
+      // Gemini still sees 9 frames (12 during the hand check), picked from about 80.
       const count = challenge ? 12 : 9;
       try {
         // The face model loads while the call is captured (it ships with FISHY; nothing is downloaded).
         const model = loadFaceModel();
         model.catch(() => undefined);
         const says = (left: number) => setBusy(challenge ? `Watching the hand pass… keep it slow (${left} s)` : `Watching the video… ${left} s`);
-        setBusy(challenge ? 'FISHY steps out of the picture for 6 s while it watches the hand pass. It comes back by itself.' : 'FISHY steps out of the picture for 6 s while it watches the video. It comes back by itself.');
+        setBusy(challenge ? `FISHY steps out of the picture for ${VIDEO_SECONDS} s while it watches the hand pass. It comes back by itself.` : `FISHY steps out of the picture for ${VIDEO_SECONDS} s while it watches the video. It comes back by itself.`);
         // In the floating window, step out of the picture while it captures.
         const tabId = tab.id;
-        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says }), 120, 1800);
+        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: VIDEO_SECONDS, fps: 8, audio: true, keep: true, onTick: says }), 120, 1800);
         goLive();
         setBusy('Following the face on this laptop…');
         const landmarks = await model
