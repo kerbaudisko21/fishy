@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { decodeMono16k, VOICE_RATE, wavFrom } from '../../extension/src/lib/ai/files';
 import { scanPicture } from '../../extension/src/lib/checks/media';
 import { videoLab, voiceLab } from '../../extension/src/lib/forensics/labs';
@@ -8,6 +9,7 @@ import { line, Reveal } from '../../extension/src/lib/transitions';
 import type { CheckItem, ForensicHint, MediaCheck } from '../../extension/src/lib/types';
 import { readFrames, readPicture, readVoice, type PictureReading } from './hybrid';
 import { isAudio, isPdf, isPicture, isVideo, videoFrames } from './media';
+import { Icon } from './ui';
 
 /*
  * Try FISHY · a picture, a video or a voice note, chosen here or shared from another app.
@@ -62,7 +64,8 @@ const failed = (what: string) => (e: unknown) => {
   return undefined;
 };
 
-export function FileCheck({ incoming }: { incoming?: File | null }) {
+/** `findings`: where the result goes (the Findings column); inline when it isn't there yet. */
+export function FileCheck({ incoming, findings, onResult }: { incoming?: File | null; findings?: HTMLElement | null; onResult?: () => void }) {
   const [result, setResult] = useState<Result | null>(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,6 +74,7 @@ export function FileCheck({ incoming }: { incoming?: File | null }) {
   const sharedRun = useRef(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const urls = useRef<string[]>([]);
+  const shownRun = useRef(0);
 
   useEffect(
     () => () => {
@@ -87,6 +91,11 @@ export function FileCheck({ incoming }: { incoming?: File | null }) {
       return r;
     });
     urls.current = urlsOf(r);
+    // The first time a check shows anything, the page brings the Findings into view.
+    if (shownRun.current !== r.run) {
+      shownRun.current = r.run;
+      onResult?.();
+    }
     return true;
   };
 
@@ -193,10 +202,129 @@ export function FileCheck({ incoming }: { incoming?: File | null }) {
   const look = band === 'some';
   const voice = result?.kind === 'voice';
 
+  const findingsBody = result && (
+    <div ref={resultRef} className="anchor">
+      <Reveal as="article" key={result.run} className="tag-result" aria-label="Result for the file">
+        <div className={line(1, `exhibit${result.audio ? ' exhibit--voice' : ''}`)}>
+          {result.preview && <img src={result.preview} alt="The picture that was checked" />}
+          {result.frames && (
+            <div className="frame-strip" role="group" aria-label={`${result.frames.length} frames from the video`}>
+              {result.frames.map((f, i) => (
+                <img key={f} src={f} alt={`Frame ${i + 1}`} />
+              ))}
+            </div>
+          )}
+          {result.audio && (
+            <div className="voice-file">
+              <strong className="file-name">{result.name || 'Voice note'}</strong>
+              <audio controls preload="metadata" src={result.audio} />
+            </div>
+          )}
+          {result.gemini !== undefined && score?.score !== null && (
+            <span className={`tape ${band}`} aria-hidden="true">
+              <span className="tape-band">{Array.from({ length: 6 }, () => STAMP[band]).join('  ·  ')}</span>
+            </span>
+          )}
+        </div>
+
+        {result.gemini !== undefined ? (
+          <div className={line(2, `verdict ${band}`)}>
+            <span className="verdict-stamp">{STAMP[band]}</span>
+            <h2>{fishy ? 'Something’s fishy.' : look ? 'Take a closer look.' : 'No clear signs.'}</h2>
+            <p>
+              {fishy
+                ? 'Before you act on it, call the person on a number you already have.'
+                : look
+                  ? 'Not enough to call it fake. Check the signs below, and call the person before you act.'
+                  : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, call the person first.'}
+            </p>
+          </div>
+        ) : (
+          <div className={line(2, 'verdict pending')} role="status">
+            <span className="t-shimmer" data-text={busy ?? 'Checking…'}>
+              {busy ?? 'Checking…'}
+            </span>
+          </div>
+        )}
+
+        <div className={line(3, 'sheet')}>
+          {score && score.score !== null && (
+            <section className={`sheet-part score ${score.band}`}>
+              <div className="score-line">
+                <span className="score-big">{score.score}</span>
+                <span className="score-of">/100</span>
+                <strong>{BAND_LABEL[score.band]}</strong>
+              </div>
+              <div className="bar-meter" role="img" aria-label={`FISHY score ${score.score} out of 100`}>
+                <span style={{ width: `${score.score}%` }} />
+              </div>
+              {score.reasons.length > 0 && (
+                <ul className="why-list">
+                  {score.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          <section className="sheet-part">
+            <div className="part-head">
+              <h3>{result.kind === 'picture' ? 'In the file' : 'Measured on this device'}</h3>
+              <span className="ran on_device">
+                {Icon.chip(13)} On this device
+              </span>
+            </div>
+            <ul className="rows">
+              {result.rows.map((c) => (
+                <li key={c.title}>
+                  <span className="row-title">{c.title}</span>
+                  <span className="muted">{c.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="sheet-part">
+            <div className="part-head">
+              <h3>What Gemini {voice ? 'heard' : 'saw'}</h3>
+              {result.gemini && (
+                <span className={`ran ${result.gemini.source}`}>
+                  {result.gemini.source === 'on_device' ? Icon.chip(13) : Icon.cloud(13)}
+                  {result.gemini.source === 'on_device' ? 'Gemini Nano, on this device' : 'Gemini, cloud'}
+                </span>
+              )}
+            </div>
+            {result.gemini === undefined ? (
+              <span className="t-shimmer" data-text={voice ? 'Gemini is listening…' : 'Gemini is looking…'}>
+                {voice ? 'Gemini is listening…' : 'Gemini is looking…'}
+              </span>
+            ) : result.gemini === null ? (
+              <span className="muted">{result.note}</span>
+            ) : (
+              <>
+                <span className="row-title">{LOOKS[result.gemini.assessment]}</span>
+                {result.gemini.signs.length > 0 && (
+                  <ul className="rows">
+                    {result.gemini.signs.map((s, i) => (
+                      <li key={i}>
+                        <span>{s.sign}</span>
+                        {s.where && <span className="muted">{s.where}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            {voice && <span className="muted">Only the cloud model can listen: Gemini Nano doesn’t take audio yet. The measurements above stayed on this device.</span>}
+          </section>
+        </div>
+      </Reveal>
+    </div>
+  );
+
   return (
-    <div className="stack">
+    <div className="file-check">
       <label
-        className={`dropzone${over ? ' over' : ''}`}
+        className={`dropzone${over ? ' over' : ''}${busy ? ' busy' : ''}`}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -204,121 +332,17 @@ export function FileCheck({ incoming }: { incoming?: File | null }) {
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
       >
-        <strong>Choose a picture, video or voice note</strong>
-        <span className="muted">A photo, a screenshot, a video someone sent you, or a voice message.</span>
+        <span className="drop-icon">{Icon.upload(30)}</span>
+        <strong>{busy ? busy : 'Drop a file, or tap to choose'}</strong>
+        <span className="muted">A photo, a screenshot, a video someone sent you, or a voice note. Up to 20 MB.</span>
         <input type="file" accept={ACCEPT} className="visually-hidden" disabled={!!busy} onChange={(e) => void check(e.target.files?.[0])} />
       </label>
-
-      {busy && (
-        <p className="muted" role="status">
-          {busy}
-        </p>
-      )}
       {notice && (
         <p className="notice" role="alert">
-          {notice}
+          {Icon.bang(15)} {notice}
         </p>
       )}
-
-      {result && (
-        <div ref={resultRef} className="anchor">
-          <Reveal as="section" key={result.run} className="stack" aria-label="Result">
-            {result.preview && <img className={line(1, 'try-preview')} src={result.preview} alt="The picture that was checked" />}
-            {result.frames && (
-              <div className={line(1, 'frame-strip')} role="group" aria-label={`${result.frames.length} frames from the video`}>
-                {result.frames.map((f, i) => (
-                  <img key={f} src={f} alt={`Frame ${i + 1}`} />
-                ))}
-              </div>
-            )}
-            {result.audio && (
-              <div className={line(1, 'card voice-card')}>
-                <strong className="file-name">{result.name || 'Voice note'}</strong>
-                <audio controls preload="metadata" src={result.audio} />
-              </div>
-            )}
-            {result.gemini !== undefined && (
-              <div className={line(2, `verdict ${fishy ? 'fishy' : look ? 'look' : 'clear'}`)}>
-                <span className="verdict-pill">{STAMP[band]}</span>
-                <h2>{fishy ? 'Something’s fishy.' : look ? 'Take a closer look.' : 'No clear signs.'}</h2>
-                <span>
-                  {fishy
-                    ? 'Before you act on it, call the person on a number you already have.'
-                    : look
-                      ? 'Not enough to call it fake. Check the signs below, and call the person before you act.'
-                      : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, call the person first.'}
-                </span>
-              </div>
-            )}
-            {score && score.score !== null && (
-              <div className={line(3, `card score-card ${score.band}`)}>
-                <div className="score-line">
-                  <span className="score-big">{score.score}</span>
-                  <span className="muted">/100</span>
-                  <strong>{BAND_LABEL[score.band]}</strong>
-                </div>
-                <div className="bar" role="img" aria-label={`FISHY score ${score.score} out of 100`}>
-                  <span style={{ width: `${score.score}%` }} />
-                </div>
-                {score.reasons.length > 0 && (
-                  <>
-                    <strong>Why</strong>
-                    <ul className="why-list">
-                      {score.reasons.map((r, i) => (
-                        <li key={i}>{r}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
-            <div className={line(4, 'card')}>
-              <div className="card-head">
-                <strong>{result.kind === 'picture' ? 'In the file' : 'Measured on this device'}</strong>
-                {result.kind !== 'picture' && <span className="ran on_device">On this device</span>}
-              </div>
-              <ul className="flags">
-                {result.rows.map((c) => (
-                  <li key={c.title}>
-                    <span className="flag-title">{c.title}</span>
-                    <span className="muted">{c.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className={line(5, 'card')}>
-              <div className="card-head">
-                <strong>What Gemini {voice ? 'heard' : 'saw'}</strong>
-                {result.gemini && (
-                  <span className={`ran ${result.gemini.source}`}>{result.gemini.source === 'on_device' ? 'Gemini Nano, on this device' : 'Gemini, cloud'}</span>
-                )}
-              </div>
-              {result.gemini === undefined ? (
-                <span className="t-shimmer" data-text={voice ? 'Gemini is listening…' : 'Gemini is looking…'}>
-                  {voice ? 'Gemini is listening…' : 'Gemini is looking…'}
-                </span>
-              ) : result.gemini === null ? (
-                <span className="muted">{result.note}</span>
-              ) : (
-                <>
-                  <span className="flag-title">{LOOKS[result.gemini.assessment]}</span>
-                  {result.gemini.signs.length > 0 && (
-                    <ul className="flags">
-                      {result.gemini.signs.map((s, i) => (
-                        <li key={i}>
-                          <span>{s.sign}</span>
-                          {s.where && <span className="muted">{s.where}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-              {voice && <span className="muted">Only the cloud model can listen: Gemini Nano doesn’t take audio yet. The measurements above stayed on this device.</span>}
-            </div>
-          </Reveal>
-        </div>
-      )}
+      {findingsBody && (findings ? createPortal(findingsBody, findings) : findingsBody)}
     </div>
   );
 }
