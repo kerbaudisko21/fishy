@@ -268,7 +268,7 @@ function Card({ item, focused, onChallenge, onLipSync, onReport }: { item: Media
         <p className="voice-caution">
           {Icon.phone(14)}
           <span>
-            FISHY can’t prove a voice is real: a good clone passes these checks. <strong>If it asks you to act, call them back on a number you already have.</strong>
+            FISHY can’t prove a voice is real: a good clone passes these checks. <strong>If it asks you to act, check with them another way you trust.</strong>
           </span>
         </p>
       )}

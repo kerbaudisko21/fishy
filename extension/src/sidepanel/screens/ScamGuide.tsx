@@ -83,7 +83,7 @@ export const SCAMS: Scam[] = [
     how: 'A familiar face on a call asks for something urgent and secret. The face is generated live from public videos.',
     signs: ['Edges of the face blur or flicker', 'Earrings, glasses or teeth change shape', 'The face breaks up when a hand passes in front'],
     check: 'The face, then the hand check',
-    act: 'Leave the call. Call back on a number you already have.',
+    act: 'Don’t act on what they ask. Check with them another way you trust.',
     patterns: ['Deepfake on a video call, with pressure', 'Deepfake video', 'Real-time face swap', 'Fake camera feed'],
   },
   {
@@ -92,7 +92,7 @@ export const SCAMS: Scam[] = [
     how: 'A few seconds of someone’s voice is enough to clone it for a call or a voice note.',
     signs: ['Flat, even rhythm', 'No breathing', 'Background that jumps between sentences'],
     check: 'The voice, or drop the voice note',
-    act: 'Ask your agreed code word. Call back on a number you already have.',
+    act: 'Ask your agreed code word, or check with them another way you trust.',
     patterns: ['Cloned voice, with pressure', 'Cloned voice'],
   },
   {

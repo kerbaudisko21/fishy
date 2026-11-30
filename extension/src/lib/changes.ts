@@ -9,6 +9,14 @@ export interface Change {
 
 export const CHANGES: Change[] = [
   {
+    version: '1.4.3',
+    date: '1 Dec 2026',
+    items: [
+      'General advice everywhere: no more “Leave the call”, “hang up” or “call them back on a number you already have”. Every result and scam type says to check with the person or company another way you trust, which fits calls, messages, pictures and websites alike (guarded by a test)',
+      'The design notes no longer describe the old payment-approval concept (call track, approval page, PIN, “Hold the payment”)',
+    ],
+  },
+  {
     version: '1.4.2',
     date: '1 Dec 2026',
     items: [

@@ -100,20 +100,19 @@ Radius 4 (small controls), 6 (tags, tiles, buttons), 8 (large surfaces), 3 (chip
 
 ## Components
 
-- **Hero**: pill, one-sentence title, one line of advice, then the four-step track (Read, Check, Match, Call). While calling: a countdown line ("No answer in 9:42: FISHY calls Sari") or the approval-page link.
-- **Step track**: done is a check, flagged is "!", now is a ring. The small track on evidence screens shows the same states, with an outline on the current step.
+- **Hero**: pill, one-sentence title, one line of general advice (check with them another way you trust). For a voice it never goes green: "Can't confirm it's real."
 - **Red flag row**: icon tile, title, one line of evidence, chevron to the evidence screen. Grouped by step, with one source badge per group.
 - **Why this is risky**: Gemini's two or three sentences in a plain surface, with where it ran.
 - **What the checks found**: one card per picture, document, voice or video frame: the preview (or the waveform), what the file says about itself, then what Gemini saw or heard with where it ran, and the reminder that these are signs, not proof.
 - **Pins**: where Gemini points, numbered coral boxes (2 px, ink hairline outside) over the picture, the website screenshot or the video frame, each with a coral number disc at its top-left corner. The same disc starts that reason in Why. A video card opens on the first pinned frame.
-- **No payment UI**: since 0.9.0 there is no request card, call bar, "Hold the payment" or approval end state. The hero says "Fishy", "Take a closer look" or "No clear signs", and advises checking with the person another way.
+- **General, not payments**: FISHY is an "is it real?" checker for anyone. Since 0.9.0 there is no payment card, call bar, approval page or PIN, and since 1.4.2 no scam type or piece of advice assumes a payment or a call (guarded by tests): the advice is always to check with the person or company another way you trust.
 - **Scam guide** (the "Scams" tab): one surface per scam with a 64 px pictogram (drawn geometry in one 2.4 stroke, one coral accent, on the note tile), the name, one sentence of how it works, three signs, then which check to use (muted, check icon) and what to do (bold, phone icon). A scam the current checks matched gets a coral ring and a "Seen in your checks" pill after its name.
-- **Scanner home**: “Is it real?”, then three numbered steps readable at a glance: **1 Something you were sent** (the drop zone), **2 What’s open in this tab** (three big actions: The face, The voice, The website), **3 Then: call the real person** (a tinted note with a coral number). “Paste a message instead” is a small link under them. There is no demo case: FISHY starts empty. A file can be dropped anywhere on the window.
+- **Scanner home**: “Is it real?”, the drop zone, then four tiles two by two (Face on a call, Voice on a call, This website, A message) and the watch switch. A file can be dropped anywhere on the window.
 - **How it ran** (trail): pills in a row, green for on this laptop, blue for the cloud: Laptop checks → Gemini Nano → Gemini cloud, with why the cloud was asked under the step. Shows the hybrid path on every result.
 - **Evidence the laptop measured**: a filmstrip of the video frames (an “=” on a frame that didn't change), a pitch line on a fixed one-octave scale (a flat voice looks flat), and a re-save heat map behind a text toggle. Their rows sit in Details under “Measured on this laptop”.
 - **Looks like** (scam type): a white surface, a small coral tile with "!" beside one heading "Looks like: <scam>", its signs, and what to do with a phone icon. Other matches in one muted line. No eyebrow label and no coloured side border.
 - **AI chip** (header): a pill on navy with a dot. Green: Gemini Nano (+ cloud). Blue: cloud only. Amber, pulsing: Nano getting ready. Grey: laptop checks only or offline. Its title says what that means.
-- **Odds chips** (Why): each reason ends with its weight, a small pill: red "×8" when it raised the odds, green "÷2" when it lowered them. "How is this scored?" under the list opens the explanation on demand.
+- **Score scale** (1.4.2): under every score, three bands with a marker: Looks OK 0–24 (green), Suspect 25–59 (amber), Fishy 60–100 (red). The evidence folds under "See the evidence"; each reason's weight ("×8", "÷2") shows only when "How is this scored?" is open.
 - **Watch panel**: a white row "Keep watching this call" with a switch on the right (off track `#76889a`, 3.6:1 against white) under the three actions. Not dashed: a dashed border means "drop a file here" in FISHY. Once on, a surface with a live coral dot, Stop, and a meter from "Looks real" (green) to "Looks fake" (red) with an ink marker. It turns red-outlined when it raises the alarm.
 - **Outlined areas**: copy-move matches drawn as dashed coral boxes over the picture.
 - **Still frames**: in the filmstrip, a frame that didn't change from the one before is greyed out (no glyph).
@@ -123,15 +122,12 @@ Radius 4 (small controls), 6 (tags, tiles, buttons), 8 (large surfaces), 3 (chip
 - **Result card**: the preview with **evidence tape** across the top-right corner (FISHY on red, SUSPECT on yellow, LOOKS OK on green, at 32°, sliding in once), and the fishy “why” sentence under the highlighter, the **score ring** that fills and counts up, the verdict band, and one sentence that says why (“Fishy because…”). Why is open; Details folds. A coral line sweeps over the picture while Gemini looks.
 - **Replay** (1.2.0): the picture and its numbered boxes sit on one stage that zooms (450ms, ease-out-quint) into an area; the area gets a yellow outline and the rest is dimmed by 50% ink. The caption sits in an ink strip under the picture, never over it; at rest the strip says "Tap a numbered box to zoom in." A video check plays its frames back (450ms each) and holds 2.8s on each pointed-at frame. **Save video** draws the same walkthrough on a canvas (ink header with the logo and the verdict tag, ink caption strip, an end card with the reason and the advice) and records it as MP4.
 - **Take a closer look**: when there are signs but not enough to call it fishy, the hero goes navy (amber on the web) instead of saying "looks normal".
-- **Evidence screens**: a comparison first (red-tinted "on this invoice" over green-tinted "paid the last 6 times"), then the checks list, then a privacy line.
-- **End states**: "What to say now" (a line to get off the call), then "Start a new check" and "Copy the incident report link".
-- **Approval page (phone)**: who is asked and how much, then two big buttons, "No, it wasn’t me" first in red, then the PIN with its own keyboard.
 
 ## Motion
 
 Motion explains a change; it never decorates. `transform` and `opacity` move; text that arrives or swaps may also pass through a small blur (2–3px). Entrances and presses use `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`).
 
-- A new result plays in once: the hero words rise, the track draws left to right, sections and red flags arrive in reading order (50–60ms apart). The same result never replays, including when you come back from an evidence screen.
+- A new result plays in once: the hero words rise, sections and red flags arrive in reading order (50–60ms apart). The same result never replays, including when you come back from an evidence screen.
 - State changes blend in place (hero colour 320ms).
 - Screens slide 18px from the side you moved towards (220ms).
 - Presses scale to 0.97–0.985 within 140ms. Hovers exist only for a fine pointer.
@@ -142,10 +138,7 @@ Moments built from the transitions.dev snippets (`extension/src/styles/transitio
 | Moment | Transition |
 |---|---|
 | Gemini is still writing the explanation | Shimmer text on "Gemini is reading the red flags…" |
-| The explanation, "What to say now", each approval step, the Try FISHY result | Texts reveal: lines rise 12px out of a 3px blur, 40ms apart |
-| "This result stays on the record" → "Link copied" | Text states swap (150ms) |
-| A wrong PIN | Error state shake (280ms) with a red border that fades back |
-| The end-state bar replacing the Call bar | The call bar's own slide-up |
+| The explanation, each result section, the web page's result | Texts reveal: lines rise 12px out of a 3px blur, 40ms apart |
 
 A reveal moves a wrapper around a button, never the button itself, so the button keeps its pressed and disabled looks.
 
@@ -154,12 +147,11 @@ A reveal moves a wrapper around a button, never the button itself, so the button
 **Do**
 - Give every risky state one colour, one sentence and one next step.
 - Show where every AI result ran (On device or Cloud).
-- Name the person in every call action, and never show a number taken from the message as one to call.
-- Compare against the record instead of describing.
-- Write plain finance English: "Hold the payment", "Pay to", "Number from Directory".
+- Never show a number or link taken from the message as the way to check: point to contact details people already trust.
+- Write plain, general English that fits any scam: "Check with them another way you trust."
 
 **Don't**
-- Use coral for anything that isn't "hold" or the logo.
+- Use red for anything that isn't "fishy" or the logo.
 - Say a score proves anything ("likely synthetic", never "deepfake").
 - Show unfinished features ("coming next"), or claim something that isn't built.
 - Truncate amounts, accounts or anything people compare.

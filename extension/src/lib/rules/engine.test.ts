@@ -140,6 +140,14 @@ describe('scam types fit any picture, video or voice: FISHY is general, not abou
   it('a video gets advice for a live call and for a recorded video', () => {
     const p = DEFAULT_RULES.patterns.find((x) => x.name === 'Deepfake video')!;
     expect(p.action).toMatch(/call/i);
-    expect(p.action).toMatch(/recorded/i);
+    expect(p.action).toMatch(/proof/i);
+  });
+});
+
+describe('advice is general: check another way you trust, not "call them back"', () => {
+  it('no scam type tells people to hang up or call back on a number', () => {
+    for (const p of DEFAULT_RULES.patterns) {
+      expect(`${p.action ?? ''}`, p.name).not.toMatch(/call (them )?back|hang up|leave the call|number you already have|phone them/i);
+    }
   });
 });

@@ -23,7 +23,7 @@ describe('known bad details (R5)', () => {
   it('pulls phone numbers and link domains out of a message', () => {
     const c = candidatesFromText('Call +62 857 1234 2219 or open https://pay.sinar-logistik.co/inv');
     expect(c.map((x) => x.kind)).toEqual(['phone', 'domain']);
-    expect(c[0].note).toMatch(/a number you already have/);
+    expect(c[0].note).toMatch(/contact details you already trust/);
   });
 });
 
