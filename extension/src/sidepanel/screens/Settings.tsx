@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAutoWarn } from '../useAutoWarn';
 import { CHANGES } from '../../lib/changes';
 import { builtWhen, COMMIT, VERSION } from '../../lib/version';
 import { nanoStatus, prepareNano, type NanoStatus } from '../../lib/ai/tactics';
@@ -10,28 +11,11 @@ import { DOUBTFUL, TRUSTED, TUNE_AFTER } from '../../lib/ai/escalate';
 /** Use FISHY without opening it: the shortcuts as set in Chrome, the right-click items, and automatic warnings. */
 function WithoutOpening() {
   const [keys, setKeys] = useState<Array<{ name: string; description: string; shortcut: string }>>([]);
-  const [auto, setAuto] = useState(false);
-  const [note, setNote] = useState('');
+  const { on: auto, toggle, note } = useAutoWarn();
   useEffect(() => {
     if (typeof chrome === 'undefined' || !chrome.commands) return;
     void chrome.commands.getAll().then((all) => setKeys(all.map((c) => ({ name: c.name ?? '', description: c.name === '_execute_action' ? 'Open FISHY' : (c.description ?? ''), shortcut: c.shortcut ?? '' }))));
-    void Promise.all([chrome.storage.local.get('fishyAutoWarn'), chrome.permissions.contains({ origins: ['<all_urls>'] })]).then(([v, granted]) => setAuto(!!v.fishyAutoWarn && granted));
   }, []);
-  const toggle = async () => {
-    setNote('');
-    if (auto) {
-      await chrome.storage.local.set({ fishyAutoWarn: false });
-      // Give the access back too: FISHY only keeps what it uses.
-      await chrome.permissions.remove({ origins: ['<all_urls>'] }).catch(() => undefined);
-      setAuto(false);
-      return;
-    }
-    // Chrome asks the person here, on this click: FISHY never has this access unless they say yes.
-    const granted = await chrome.permissions.request({ origins: ['<all_urls>'] }).catch(() => false);
-    if (!granted) return setNote('Chrome didn’t give access, so automatic warnings stay off.');
-    await chrome.storage.local.set({ fishyAutoWarn: true });
-    setAuto(true);
-  };
   return (
     <div className="surface card-pad">
       <span className="row-title">Keyboard shortcuts</span>
@@ -55,7 +39,7 @@ function WithoutOpening() {
       <span className="row-detail">Right-click a picture, a video, a link, selected text or the page itself and choose “Check … with FISHY”.</span>
       <button className="watch-start" role="switch" aria-checked={auto} onClick={() => void toggle()}>
         <span className="grow">
-          <span className="row-title">Warn me about risky websites</span>
+          <span className="row-title">Watch over me: warn me about risky websites</span>
           <span className="row-detail">
             Checks each site you open, on this laptop: nothing is sent. Shows “!” on the FISHY icon and a banner when a site is clearly risky. Chrome asks you to allow access to all sites.
           </span>
@@ -176,6 +160,23 @@ export function Settings({ rulesVersion, onBack, onClear }: Props) {
             </button>
           )}
           {error && <p className="error-line">{error}</p>}
+          {nano !== 'available' && (
+            <ol className="nano-guide">
+              <li>
+                <strong>Chrome 138 or newer on a laptop or desktop</strong> (Windows 10/11, macOS 13+, Linux or a Chromebook Plus). <OpenChrome url="chrome://settings/help" label="Check version" />
+              </li>
+              <li>
+                <strong>Room and power for the model:</strong> about 22 GB free disk, and a graphics card with more than 4 GB of memory, or 16 GB of RAM with 4 CPU cores.
+              </li>
+              <li>
+                <strong>Download it once</strong>{nano === 'downloadable' ? ' with the button above' : ''}. Chrome shows its state on <OpenChrome url="chrome://on-device-internals" label="On-device internals" />.
+              </li>
+              <li>
+                <strong>For pictures and video frames:</strong> turn on <OpenChrome url="chrome://flags/#prompt-api-for-gemini-nano-multimodal-input" label="Multimodal Nano" /> (Enabled), then restart Chrome.
+              </li>
+              <li>Until then, nothing is lost: Gemini in the cloud answers, on redacted text for messages.</li>
+            </ol>
+          )}
         </div>
         </Section>
 
@@ -233,5 +234,14 @@ export function Settings({ rulesVersion, onBack, onClear }: Props) {
         </Section>
       </main>
     </>
+  );
+}
+
+/** chrome:// pages can't be linked from a page, but an extension may open them in a new tab. */
+function OpenChrome({ url, label }: { url: string; label: string }) {
+  return (
+    <button className="link-btn" onClick={() => void chrome.tabs.create({ url }).catch(() => navigator.clipboard?.writeText(url))} title={url}>
+      {label} ↗
+    </button>
   );
 }

@@ -26,13 +26,17 @@ export interface RulesConfig {
 }
 
 export const DEFAULT_RULES: RulesConfig = {
-  version: 19,
+  version: 20,
   // A file that says it was made by AI, or names the AI tool, is fishy whatever else is true.
   // So is a face that breaks up when a hand passes in front of it.
   alwaysFishy: ['known_bad_account', 'known_bad_domain', 'unsafe_link', 'ai_label', 'ai_tool', 'liveness_failed'],
   weights: {
     // Per distinct tactic: one ("need it today") stays clear, three or more (urgent + secret + skip approval) is fishy.
     pressure_tactics: 1,
+    // Measured on the UCI SMS Spam Collection: at least one lure in 41% of spam, 0.1% of legitimate
+    // texts, so one is enough to call it fishy (docs/evaluation/messages.md).
+    scam_lure: 3,
+    risky_link: 3,
     young_domain: 1,
     // Gemini's signs: "likely AI" or "likely edited" has strength 3 and is fishy on its own;
     // "something odd" has strength 1 and needs another red flag.
@@ -55,6 +59,18 @@ export const DEFAULT_RULES: RulesConfig = {
   },
   threshold: 3,
   patterns: [
+    {
+      name: 'Scam text',
+      requires: ['scam_lure'],
+      signs: ['It asks for a code, a fee, a prize claim, gift cards or crypto, or a text to a short number'],
+      action: 'Don’t reply, click or pay. Check with the company or person another way you trust.',
+    },
+    {
+      name: 'Scam link in a message',
+      requires: ['risky_link'],
+      signs: ['A link in it imitates a brand, uses a risky ending, or hides where it goes'],
+      action: 'Don’t open it. Go to the company’s site by typing its address yourself.',
+    },
     { name: 'Pressure scam: urgent and secret', requires: ['pressure_tactics'] },
     // What kind of scam the media points to. Names repeat where different evidence means the same scam.
     {
@@ -159,6 +175,8 @@ export const DEFAULT_RULES: RulesConfig = {
 /** Display order: hard evidence first, the weakest supporting signs last. */
 const ORDER: SignalKind[] = [
   'pressure_tactics',
+  'scam_lure',
+  'risky_link',
   'known_bad_account',
   'known_bad_domain',
   'unsafe_link',

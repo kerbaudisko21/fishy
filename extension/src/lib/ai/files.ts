@@ -12,13 +12,13 @@ export async function toBase64(blob: Blob): Promise<string> {
  * Other formats the browser can open (WebP, GIF) are redrawn as PNG.
  */
 export async function pictureForGemini(blob: Blob): Promise<Blob> {
-  const bitmap = await createImageBitmap(blob);
+  // Always redrawn, never sent as the original file: createImageBitmap applies the photo's EXIF
+  // rotation, as the browser does on screen. Gemini's boxes (0–1000 of the image it was sent) then
+  // land on the picture as the person sees it; a portrait phone photo sent as stored (sideways,
+  // with a rotate tag) would put every pin in the wrong place.
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   const MAX = 1536;
   const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && (blob.type === 'image/jpeg' || blob.type === 'image/png')) {
-    bitmap.close();
-    return blob;
-  }
   const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();

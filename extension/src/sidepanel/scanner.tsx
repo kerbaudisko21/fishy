@@ -348,8 +348,8 @@ export function WatchPanel({ watch, onStart, onStop, disabled }: { watch: { on: 
     return (
       <button className="watch-start" role="switch" aria-checked={false} onClick={onStart} disabled={disabled || !onStart} title={onStart ? undefined : 'Open FISHY from the call’s tab'}>
         <span className="grow">
-          <span className="row-title">Keep watching this call</span>
-          <span className="row-detail">Alerts only when it’s sure.</span>
+          <span className="row-title">Watch this call</span>
+          <span className="row-detail">Every 20 s, on this laptop, nothing recorded. Alerts only when it’s sure.</span>
         </span>
         <span className="switch" aria-hidden="true">
           <span className="switch-thumb" />
@@ -382,5 +382,25 @@ export function WatchPanel({ watch, onStart, onStop, disabled }: { watch: { on: 
           : `Round ${watch.rounds + 1}. Last look: ${watch.last}.${watch.realRounds ? ` Looked real for ${watch.realRounds} rounds so far.` : ''}`}
       </span>
     </div>
+  );
+}
+
+/** "Watch over me": warnings on risky websites as the person browses (see useAutoWarn). */
+export function WatchOverMe({ on, onToggle, note }: { on: boolean; onToggle: () => void; note?: string }) {
+  return (
+    <>
+      <button className="watch-start" role="switch" aria-checked={on} onClick={onToggle}>
+        <span className="grow">
+          <span className="row-title">Watch over me</span>
+          <span className="row-detail">
+            {on ? 'On: FISHY checks every website you open and warns you if it looks like a scam. On this laptop, nothing sent.' : 'Warns you when a website you open looks like a scam. Checked on this laptop, nothing sent.'}
+          </span>
+        </span>
+        <span className={`switch${on ? ' on' : ''}`} aria-hidden="true">
+          <span className="switch-thumb" />
+        </span>
+      </button>
+      {note && <span className="row-detail" role="status">{note}</span>}
+    </>
   );
 }

@@ -10,6 +10,10 @@ export type Tactic = 'urgency' | 'secrecy' | 'authority' | 'skips_process' | 'ne
 
 export type SignalKind =
   | 'pressure_tactics'
+  /** What a message asks for: a code, a fee, a prize claim, an odd payment, a text to a short number. */
+  | 'scam_lure'
+  /** A link in a message whose address has scam tricks (a brand imitated, a risky ending…), or a link shortener. */
+  | 'risky_link'
   | 'young_domain'
   | 'unsafe_link'
   | 'known_bad_account'

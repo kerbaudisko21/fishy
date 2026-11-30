@@ -3,12 +3,13 @@ import { READER_FELL_BACK } from '../../lib/ai/fallback';
 import { readTactics } from '../../lib/ai/tactics';
 import { clock } from '../../lib/check-utils';
 import { candidatesFromText } from '../../lib/checks/known';
+import { luresIn } from '../../lib/checks/lures';
 import type { TranscriptLine } from '../../lib/pipeline';
 import type { CheckStore } from './store';
 
 /** "A message": its pressure tactics (Gemini, or the keyword list) and the details in it that match known scams. */
 export function useMessageCheck(store: CheckStore) {
-  const { goLive, setError, setBusy, setFindings, addCandidates } = store;
+  const { goLive, setError, setBusy, setFindings, addCandidates, suppliers } = store;
 
   /** Step 1 · Read. */
   const read = useCallback(
@@ -34,12 +35,14 @@ export function useMessageCheck(store: CheckStore) {
   const checkText = useCallback(
     (text: string) => {
       goLive();
-      setFindings((f) => ({ ...f, pasted: true }));
+      // What it asks for and what its links look like: on this laptop, at once.
+      const lures = luresIn(text, suppliers);
+      setFindings((f) => ({ ...f, pasted: true, lures }));
       addCandidates(candidatesFromText(text));
       const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
       return read(text, lines.map((t) => ({ speaker: 'Pasted', at: clock(), text: t })));
     },
-    [addCandidates, goLive, read],
+    [addCandidates, goLive, read, suppliers],
   );
 
   return { checkText };
