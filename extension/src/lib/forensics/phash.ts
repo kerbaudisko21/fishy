@@ -125,7 +125,7 @@ export function phash64(rgba: ArrayLike<number>, w: number, h: number): string {
 
 const POP = Array.from({ length: 16 }, (_, n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1) + ((n >> 3) & 1));
 
-/** Number of differing bits between two hex hashes of the same length (longer one truncated). */
+/** Number of differing bits between two hex hashes; each extra hex digit of a longer one counts as 4. */
 export function hamming(a: string, b: string): number {
   const n = Math.min(a.length, b.length);
   let d = 0;

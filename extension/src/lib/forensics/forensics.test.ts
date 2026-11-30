@@ -82,12 +82,16 @@ describe('grid pattern (AI generators)', () => {
 describe('JPEG structure', () => {
   const std = [16, 11, 12, 14, 12, 10, 16, 14, 13, 14, 18, 17, 16, 19, 24, 40, 26, 24, 22, 22, 24, 49, 35, 37, 29, 40, 58, 51, 61, 60, 57, 51, 56, 55, 64, 72, 92, 78, 64, 68, 87, 69, 55, 56, 80, 109, 81, 87, 95, 98, 103, 104, 103, 62, 77, 113, 121, 112, 100, 120, 92, 101, 103, 99];
   const at = (q: number) => {
-    const s = q < 50 ? 5000 / q : 200 - 2 * q;
-    return std.map((v) => Math.min(255, Math.max(1, Math.floor((v * s + 50) / 100))));
+    // As libjpeg's jpeg_quality_scaling and jpeg_add_quant_table compute it, in whole numbers.
+    const s = q < 50 ? Math.trunc(5000 / q) : 200 - 2 * q;
+    return std.map((v) => Math.min(255, Math.max(1, Math.trunc((v * s + 50) / 100))));
   };
   it('recognises the standard software table and its quality', () => {
     expect(fitQuality(at(75))).toEqual({ quality: 75, error: 0 });
     expect(fitQuality(at(92)).quality).toBe(92);
+  });
+  it('fits libjpeg’s own table exactly at every quality, low ones included', () => {
+    for (let q = 1; q <= 100; q++) expect(fitQuality(at(q))).toEqual({ quality: q, error: 0 });
   });
   const jpegWith = (table: number[]) => new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 67, 0x00, ...table, 0xff, 0xda, 0, 2]);
   it('reads the table from a file and says whether it is standard', () => {

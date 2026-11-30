@@ -41,6 +41,11 @@ describe('QR codes', () => {
     expect(qrLab('https://example.com/pay?token=secret', [])!.url).toBe('https://example.com/pay');
   });
 
+  it('a link to a domain a few months old is not a risky QR code; a brand-new one is', () => {
+    expect(qrLab('https://example.com/menu', [], { ageDays: 90 })!.hints).toEqual([]);
+    expect(qrLab('https://example.com/menu', [], { ageDays: 5 })!.hints[0]).toMatchObject({ id: 'qr_risky' });
+  });
+
   it('broken or odd codes never crash', () => {
     expect(qrLab(null, [])).toBeNull();
     expect(emvFields('0002')).toBeNull();

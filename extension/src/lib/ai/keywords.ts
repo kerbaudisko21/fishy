@@ -2,8 +2,9 @@ import type { Tactic } from '../types';
 import type { TacticHit } from './prompts';
 
 /**
- * Offline stand-in for the tactic reader, used only when Firebase is not configured
- * (local development). The panel labels it "keywords", never as Gemini.
+ * The fixed keyword reader. It stands in for Gemini when Firebase is not configured or Gemini
+ * fails (the panel labels it "keywords", never as Gemini), and it always runs beside Gemini too:
+ * its hits for tactics the model didn't report are added (tactics.ts, unionHits).
  */
 const PATTERNS: Array<[Tactic, RegExp]> = [
   ['urgency', /\b(today|right now|immediately|asap|urgent(?:ly)?|before (?:\d{1,2}(?::\d{2})?\s?(?:am|pm)?|noon|three|two|four|five|end of day|eod)|within the hour|hari ini|segera|sekarang juga)\b[^.,!?]{0,30}/gi],

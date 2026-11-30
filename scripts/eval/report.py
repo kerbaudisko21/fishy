@@ -224,7 +224,7 @@ def calibrate(rows, md, hint_lr_old):
         line('Laptop signs + Gemini', old_g, new_g, ys_g)
     full = measure_lrs(rows, hint_ids)
     gfull = measure_lrs([r for r in rows if g_key(r)], g_key)
-    md.append('\nWeights measured on all files (what FISHY ships): ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(full.items())) + '; Gemini: ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(gfull.items())))
+    md.append('\nWeights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(full.items())) + '; Gemini: ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(gfull.items())))
     return full, gfull
 
 
@@ -298,6 +298,30 @@ def main():
                 for k, v in sorted(src.items()):
                     md.append(f'| {k} | {pct(sum(gs(r) >= 25 for r in v), len(v))} |')
                 md.append('')
+    # ---------- Gemini Nano on the device (runs where the browser had Nano) ----------
+    with_nano = [r for r in rows_ok if r.get('g') and r['g'].get('nano') is not None and r['g']['assessment'] != 'error']
+    if with_nano:
+        md.append('\n## Gemini Nano on the device\n')
+        md.append("Run in Chrome with Gemini Nano available, through Firebase AI Logic's hybrid mode (`PREFER_ON_DEVICE`). Nano reads every picture first; the cloud is asked for a second opinion only when Nano is unsure or the laptop's checks disagree with it.\n")
+        md.append('| Dataset | Real / fake | Nano alone: fakes caught / real flagged | Answered on the device alone | Cloud second opinion asked | Hybrid (final answer): fakes caught / real flagged | FISHY (both): fakes flagged / real flagged |')
+        md.append('|---|---|---|---|---|---|---|')
+        byn = collections.defaultdict(list)
+        for r in with_nano:
+            byn[(r['kind'], r['set'])].append(r)
+        pos = lambda a: a in ('likely_ai', 'likely_edited')
+        for (kind, s), rs in sorted(byn.items()):
+            real = [r for r in rs if r['label'] == 'real']
+            fake = [r for r in rs if r['label'] == 'fake']
+            local = sum(r['g']['source'] == 'on_device' for r in rs)
+            esc = sum(bool(r['g'].get('escalated')) for r in rs)
+            gs = lambda r: PRIOR_SCORE if r['g']['score'] is None else r['g']['score']
+            md.append(
+                f"| {s} ({kind}s) | {len(real)} / {len(fake)} "
+                f"| {pct(sum(pos(r['g']['nano']['assessment']) for r in fake), len(fake))} / {pct(sum(pos(r['g']['nano']['assessment']) for r in real), len(real))} "
+                f"| {local} of {len(rs)} | {esc} of {len(rs)} "
+                f"| {pct(sum(pos(r['g']['assessment']) for r in fake), len(fake))} / {pct(sum(pos(r['g']['assessment']) for r in real), len(real))} "
+                f"| {pct(sum(gs(r) >= 25 for r in fake), len(fake))} / {pct(sum(gs(r) >= 25 for r in real), len(real))} |"
+            )
     # The hand-set weights, read from media-score.ts.
     import re, pathlib
     src = pathlib.Path(__file__).resolve().parents[2] / 'extension/src/lib/media-score.ts'

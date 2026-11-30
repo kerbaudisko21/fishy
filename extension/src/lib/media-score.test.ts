@@ -82,6 +82,10 @@ describe('the FISHY score: odds multiplied by each sign', () => {
     expect(geminiLR('likely_ai', 1, false, 'picture')).toBe(5);
     expect(geminiLR('likely_ai', 9, false, 'picture')).toBe(8);
     expect(geminiLR('likely_ai', 1, false, 'site')).toBe(3);
+    // Gemini Nano on its own is a weaker picture detector, as measured.
+    expect(geminiLR('likely_ai', 3, false, 'picture', 'on_device')).toBe(2);
+    expect(geminiLR('no_clear_signs', 0, false, 'picture', 'on_device')).toBe(0.95);
+    expect(geminiLR('likely_ai', 1, false, 'picture', 'cloud')).toBe(5);
     expect(geminiLR('no_clear_signs', 0, false, 'voice')).toBe(0.8);
   });
 });
@@ -104,7 +108,7 @@ describe('the laptop’s own measurements in the score', () => {
   });
   it('one strong pixel hint against a clean Gemini reading is worth a closer look, not a verdict', () => {
     const s = scoreMedia({ ...base, kind: 'picture', gemini: { assessment: 'no_clear_signs', signs: [], source: 'on_device', model: 'gemini-nano' }, forensics: { hints: [{ id: 'thumbnail', strength: 2, text: 'The camera preview doesn’t match.' }], rows: [] } });
-    expect(s.score).toBe(expected(8, 0.6));
+    expect(s.score).toBe(expected(8, 0.95)); // Gemini Nano's clean reading, as measured
     expect(s.band).toBe('some');
     expect(s.reasons[0]).toMatch(/preview/);
   });
@@ -121,9 +125,10 @@ describe('the face over time (temporal face analysis) in the score', () => {
   const clean = { assessment: 'no_clear_signs' as const, signs: [], source: 'on_device' as const, model: 'gemini-nano' as const };
   const hint = (id: string) => ({ id, strength: 1 as const, text: id });
 
-  it('weighs each new sign modestly (1.3–2.5)', () => {
+  it('weighs each new sign modestly (1–2.5; "no blink" is shown but not scored, as measured)', () => {
+    expect(HINT_LR.no_blink).toBe(1);
     for (const id of FACE) {
-      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1.3);
+      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1);
       expect(HINT_LR[id]).toBeLessThanOrEqual(2.5);
     }
   });

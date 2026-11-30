@@ -50,8 +50,8 @@ const DAMPING = 0.8;
  */
 export const HINT_LR: Record<string, number> = {
   // pictures
-  thumbnail: 8, // estimate: part of the camera signature (Kee & Farid 2011); no tamper TPR/FPR published
-  resaved: 2, // Kee & Farid: no editor table matched any of 9,163 camera setups; kept modest (phones and chat apps use scaled IJG tables)
+  thumbnail: 8, // estimate: part of the camera signature (Kee & Farid, SPIE 2010); no tamper TPR/FPR published
+  resaved: 2, // Kee, Johnson & Farid 2011: no editor table matched any of 9,163 camera setups; kept modest (phones and chat apps use scaled IJG tables)
   grid: 5, // estimate: Corvi et al. 2023 peaks are real but vanish with compression; non-JPEG only, absence counts as nothing
   copy_move: 3, // estimate: no real-image FP rate published; measured in FISHY: a logo printed twice is a copy too
   cropped_resaved: 1.5, // measured in Chrome: 2/48 clean false alarms, ~50% caught; cropping and re-saving is common and innocent
@@ -68,7 +68,7 @@ export const HINT_LR: Record<string, number> = {
   // are set conservatively but not tuned on labelled live deepfake calls, and these signs share one
   // cause (a face swap re-fitting the face every frame), which the 0.8^k damping allows for.
   // None of them alone can make a clean result "Fishy" (media-score.test.ts checks this).
-  no_blink: 1.3, // people blink ~8–21/min (Bentivoglio 1997): P(none in 6 s | real) is ~0.2–0.35 with missed fast blinks; newer swaps blink (cf. Li et al. 2018)
+  no_blink: 1, // measured in FISHY's video check (5 real/fake pairs): no blink in 6 s on 3 of 5 real clips and 3 of 5 face swaps, which keep the original's blinks; shown, not scored
   landmark_jitter: 1.6, // landmark trajectories after alignment separate real and fake (Sun et al. 2021, LRNet); webcam noise and compression shake real faces too
   edge_flicker: 1.8, // the blending boundary is the classic face-swap tell (Li et al. 2020, Face X-ray); hair and motion blur also change at the edge
   face_jump: 1.5, // like `jump`, but measured on the face box
@@ -102,10 +102,15 @@ export const HINT_LR: Record<string, number> = {
 };
 
 /** Gemini's reading as a likelihood ratio: its assessment, more with each sign it can point to. */
-export function geminiLR(assessment: string, signs: number, challenge: boolean, kind?: MediaCheck['kind']): number {
+export function geminiLR(assessment: string, signs: number, challenge: boolean, kind?: MediaCheck['kind'], source?: 'on_device' | 'cloud'): number {
   // Voices, measured in FISHY's evaluation (60 clips sent to Gemini): "likely AI" ×2.2, a clean
   // reading ×0.8. Gemini hears cloned voices less reliably than it sees edited pictures.
   if (kind === 'voice') return assessment === 'likely_ai' ? Math.min(3, 2 * 1.2 ** Math.max(0, signs - 1)) : assessment === 'no_clear_signs' ? 0.8 : 1;
+  // Pictures read by Gemini Nano alone (no second opinion), measured on Synthbuster+ in Chrome
+  // with Nano (100 pictures): "likely AI" for 4 of 50 fakes and 2 of 50 real photos (×2), and a
+  // clean reading barely moves the odds (46 of 50 fakes looked clean to Nano). A weaker detector
+  // than the cloud model, so its answer counts for less; the hybrid asks the cloud when unsure.
+  if (kind === 'picture' && source === 'on_device') return assessment === 'likely_ai' || assessment === 'likely_edited' ? 2 : assessment === 'no_clear_signs' ? 0.95 : 1;
   // Pictures, measured on Synthbuster+ (150 Gemini readings, originals and WhatsApp-style JPEGs):
   // "likely AI" for 31 of 75 fakes and 0 of 75 real photos (LR+ ≥ 5 at the 95% bound), a clean
   // reading ×0.6. Capped at 8, so Gemini alone stays "Suspect": "Fishy" needs a second sign.
@@ -139,7 +144,7 @@ export function scoreMedia(item: MediaCheck): MediaScore {
   const details: Factor[] = [];
   if (g) {
     const top = g.signs.slice(0, 3).map((s) => `Gemini ${where}: ${s.sign.replace(/\.$/, '')}${s.where ? ` (${s.where})` : ''}.`);
-    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge, item.kind);
+    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge, item.kind, g.source);
     const lead =
       top[0] ??
       (g.assessment === 'likely_ai'

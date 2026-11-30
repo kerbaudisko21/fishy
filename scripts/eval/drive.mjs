@@ -30,6 +30,7 @@ const walk = (dir, corpus) => {
   }
 };
 if (set === 'pictures') walk(join(dataDir, 'pictures'), process.env.SET_NAME ?? 'synthbuster');
+else if (set === 'video') walk(join(dataDir, 'video'), process.env.SET_NAME ?? 'video');
 else for (const corpus of readdirSync(join(dataDir, 'voice'))) if (statSync(join(dataDir, 'voice', corpus)).isDirectory()) walk(join(dataDir, 'voice', corpus), corpus);
 // GEMINI_PER_CLASS=n also asks Gemini about n real and n fake files per dataset, spread evenly over
 // the sources (generators / attacks), in a fixed order. GEMINI_ONLY=1 keeps just those files.
@@ -76,7 +77,7 @@ ws.addEventListener('message', (e) => {
 });
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true })).result?.result?.value;
-await send('Page.navigate', { url: `http://localhost:${vitePort}/eval/index.html?manifest=${encodeURIComponent(manifest)}` });
+await send('Page.navigate', { url: `http://localhost:${vitePort}/eval/index.html?manifest=${encodeURIComponent(manifest)}&gap=${process.env.GAP ?? 7000}` });
 let last = -1;
 for (;;) {
   await new Promise((r) => setTimeout(r, 3000));

@@ -28,7 +28,10 @@ export interface JpegStructure {
 }
 
 const ijgTable = (q: number) => {
-  const s = q < 50 ? 5000 / q : 200 - 2 * q;
+  // libjpeg's jpeg_quality_scaling divides in whole numbers (5000 / 41 = 121, not 121.95); with the
+  // exact quotient the tables for qualities 36 and 41 came out more than 0.5 off on average, so
+  // files saved at those qualities by standard software read as "the camera's own tables".
+  const s = q < 50 ? Math.floor(5000 / q) : 200 - 2 * q;
   return STD_LUMA_ZIGZAG.map((v) => Math.min(255, Math.max(1, Math.floor((v * s + 50) / 100))));
 };
 
