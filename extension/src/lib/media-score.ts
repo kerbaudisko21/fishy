@@ -50,8 +50,8 @@ const DAMPING = 0.8;
  */
 export const HINT_LR: Record<string, number> = {
   // pictures
-  thumbnail: 8, // estimate: part of the camera signature (Kee & Farid 2011); no tamper TPR/FPR published
-  resaved: 2, // Kee & Farid: no editor table matched any of 9,163 camera setups; kept modest (phones and chat apps use scaled IJG tables)
+  thumbnail: 8, // estimate: part of the camera signature (Kee & Farid, SPIE 2010); no tamper TPR/FPR published
+  resaved: 2, // Kee, Johnson & Farid 2011: no editor table matched any of 9,163 camera setups; kept modest (phones and chat apps use scaled IJG tables)
   grid: 5, // estimate: Corvi et al. 2023 peaks are real but vanish with compression; non-JPEG only, absence counts as nothing
   copy_move: 3, // estimate: no real-image FP rate published; measured in FISHY: a logo printed twice is a copy too
   cropped_resaved: 1.5, // measured in Chrome: 2/48 clean false alarms, ~50% caught; cropping and re-saving is common and innocent
