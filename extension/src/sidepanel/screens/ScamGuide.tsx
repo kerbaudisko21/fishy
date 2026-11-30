@@ -84,7 +84,7 @@ export const SCAMS: Scam[] = [
     signs: ['Edges of the face blur or flicker', 'Earrings, glasses or teeth change shape', 'The face breaks up when a hand passes in front'],
     check: 'The face, then the hand check',
     act: 'Leave the call. Call back on a number you already have.',
-    patterns: ['Deepfake on a video call, with pressure', 'Deepfake video call', 'Real-time face swap', 'Fake camera feed'],
+    patterns: ['Deepfake on a video call, with pressure', 'Deepfake video', 'Real-time face swap', 'Fake camera feed'],
   },
   {
     id: 'voice',
@@ -129,7 +129,7 @@ export const SCAMS: Scam[] = [
     signs: ['Made by an AI image tool', 'One number looks pasted in', 'Reported by others before'],
     check: 'Drop the picture, or right-click it',
     act: 'Check your own account, never the picture.',
-    patterns: ['AI-made picture or receipt', 'Doctored picture or payment screenshot', 'A known scam picture'],
+    patterns: ['AI-made picture', 'Edited picture', 'AI-made or edited picture', 'A known scam picture'],
   },
 ];
 

@@ -52,7 +52,7 @@ describe('reading a message when Gemini fails', () => {
     const shown = `${PARTLY_CHECKED.pill} ${PARTLY_CHECKED.title} ${PARTLY_CHECKED.line}`;
 
     expect(shown).not.toMatch(/looks normal|no red flags/i);
-    expect(PARTLY_CHECKED.line).toContain('call before money moves');
+    expect(PARTLY_CHECKED.line).toContain('check with them another way before you act');
   });
 
   it('tells the person in plain words, without the technical error', () => {

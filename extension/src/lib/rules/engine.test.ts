@@ -76,9 +76,9 @@ describe('what kind of scam (media)', () => {
   it('names the most specific scam first, each name once', () => {
     const v = decide([sig('video_signs', 3), sig('pressure_tactics', 3)]);
     expect(v.patterns[0]).toBe('Deepfake on a video call, with pressure');
-    expect(v.patterns).toContain('Deepfake video call');
+    expect(v.patterns).toContain('Deepfake video');
     expect(new Set(v.patterns).size).toBe(v.patterns.length);
-    expect(decide([sig('ai_label'), sig('ai_tool')]).patterns).toEqual(['AI-made picture or receipt']);
+    expect(decide([sig('ai_label'), sig('ai_tool')]).patterns).toEqual(['AI-made picture']);
   });
   it('a face that breaks up behind a hand is fishy on its own', () => {
     const v = decide([sig('liveness_failed', 3)]);
@@ -108,5 +108,38 @@ describe('Remote Config on top of the built-in rules', () => {
     expect(r.patterns.filter((p) => p.name === 'Vendor bank change')).toHaveLength(1);
     expect(r.patterns.map((p) => p.name)).toContain('Cloned voice');
     expect(decide([{ kind: 'pressure_tactics', step: 'read', source: 'on_device', title: '', detail: '', strength: 1 }], r).patterns).not.toContain('Vendor bank change');
+  });
+});
+
+describe('scam types fit any picture, video or voice: FISHY is general, not about payments', () => {
+  const sig = (kind: Signal['kind'], strength?: number): Signal => ({ kind, step: 'check', source: 'on_device', title: kind, detail: '', strength });
+  const MONEY = /\b(bank|payments?|receipts?|invoices?|money|transfer|paid)\b/i;
+
+  it('no scam type talks about banks or payments, except a payment QR code', () => {
+    for (const p of DEFAULT_RULES.patterns.filter((p) => !p.requires.includes('qr_risky'))) {
+      expect(`${p.name} ${(p.signs ?? []).join(' ')} ${p.action ?? ''}`, p.name).not.toMatch(MONEY);
+    }
+  });
+
+  it('a picture of a person with signs of AI or editing gets general advice', () => {
+    for (const kinds of [['picture_signs'], ['tamper_trace'], ['picture_signs', 'tamper_trace'], ['ai_tool'], ['ai_label']] as Signal['kind'][][]) {
+      const d = decide(kinds.map((k) => sig(k)));
+      expect(d.patterns.length, kinds.join('+')).toBeGreaterThan(0);
+      for (const name of d.patterns) {
+        const p = DEFAULT_RULES.patterns.find((x) => x.name === name)!;
+        expect(`${name} ${p.action ?? ''}`).not.toMatch(MONEY);
+      }
+    }
+  });
+
+  it('a clean picture gets no scam type at all', () => {
+    expect(decide([]).patterns).toEqual([]);
+    expect(decide([sig('edited_with')]).patterns).toEqual([]);
+  });
+
+  it('a video gets advice for a live call and for a recorded video', () => {
+    const p = DEFAULT_RULES.patterns.find((x) => x.name === 'Deepfake video')!;
+    expect(p.action).toMatch(/call/i);
+    expect(p.action).toMatch(/recorded/i);
   });
 });

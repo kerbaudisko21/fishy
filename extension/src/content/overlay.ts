@@ -150,11 +150,21 @@ function toggle() {
 
   // FISHY asks to step out of the picture while it captures a frame of the call in this tab.
   // Only its own frame may ask.
+  let backTimer: ReturnType<typeof setTimeout> | undefined;
   window.addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow) return;
     const data = e.data as { fishy?: string } | null;
-    if (data?.fishy === 'hide') win.classList.add('hidden');
-    if (data?.fishy === 'show') win.classList.remove('hidden');
+    // Stepping out of the picture never lasts: if "show" never comes (a capture that hung), the
+    // window comes back by itself after 20 s.
+    if (data?.fishy === 'hide') {
+      win.classList.add('hidden');
+      clearTimeout(backTimer);
+      backTimer = setTimeout(() => win.classList.remove('hidden'), 20_000);
+    }
+    if (data?.fishy === 'show') {
+      clearTimeout(backTimer);
+      win.classList.remove('hidden');
+    }
     // Where the window is, so watch mode and lip-sync can black FISHY out of the frames they grab.
     if (data?.fishy === 'rect?') {
       const r = win.getBoundingClientRect();

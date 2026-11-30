@@ -8,7 +8,7 @@ export const READER_FELL_BACK = 'Gemini didn’t answer, so only FISHY’s keywo
 export const PARTLY_CHECKED = {
   pill: 'Partly checked',
   title: 'Gemini didn’t read this.',
-  line: 'Only FISHY’s keyword list ran, and it found nothing. Check it again in a moment, and call before money moves.',
+  line: 'Only FISHY’s keyword list ran, and it found nothing. Check it again in a moment, and check with them another way before you act.',
 };
 
 /** Runs each in turn and returns the first answer, e.g. Gemini Nano, then the cloud model. */

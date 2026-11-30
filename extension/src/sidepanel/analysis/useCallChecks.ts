@@ -69,10 +69,10 @@ export function useCallChecks(store: CheckStore, checkVoiceClip: (blob: Blob, mi
         const model = loadFaceModel();
         model.catch(() => undefined);
         const says = (left: number) => setBusy(challenge ? `Watching the hand pass… keep it slow (${left} s)` : `Watching the video… ${left} s`);
-        says(6);
+        setBusy(challenge ? 'FISHY steps out of the picture for 6 s while it watches the hand pass. It comes back by itself.' : 'FISHY steps out of the picture for 6 s while it watches the video. It comes back by itself.');
         // In the floating window, step out of the picture while it captures.
         const tabId = tab.id;
-        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says }), 120);
+        const clip: FaceClip = await withPanelHidden(() => recordFaceClip(tabId, { seconds: 6, fps: 8, audio: true, keep: true, onTick: says }), 120, 1800);
         goLive();
         setBusy('Following the face on this laptop…');
         const landmarks = await model
