@@ -1,0 +1,712 @@
+[
+{
+"path": "uni__1.webm",
+"label": "real",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 14,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 48 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (1.6% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 48,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 19024.09999999404,
+"bytes": 1584073,
+"format": "other"
+},
+{
+"path": "uni__2.webm",
+"label": "real",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 14,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 47 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (0.8% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 47,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 13807.90000000596,
+"bytes": 1959893,
+"format": "other"
+},
+{
+"path": "uni__3.webm",
+"label": "real",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [],
+"score": null,
+"band": "pending",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 11,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 47 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "2 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": true
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (1.9% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 47,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 12324.600000023842,
+"bytes": 1230230,
+"format": "other"
+},
+{
+"path": "uni__4.webm",
+"label": "real",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [],
+"score": null,
+"band": "pending",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 11,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 48 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "1 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": true
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (2.4% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 48,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 11574.59999999404,
+"bytes": 1371517,
+"format": "other"
+},
+{
+"path": "uni__5.webm",
+"label": "real",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 14,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 48 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (0.6% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 48,
+"frames": 48,
+"width": 360,
+"height": 480,
+"withSound": 1
+},
+"ms": 11281.199999988079,
+"bytes": 245181,
+"format": "other"
+},
+{
+"path": "uni__1.webm",
+"label": "fake",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 14,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 47 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (1.6% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 47,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 12934.600000023842,
+"bytes": 1200137,
+"format": "other"
+},
+{
+"path": "uni__2.webm",
+"label": "fake",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "likely_edited",
+"signs": 1,
+"source": "cloud",
+"escalated": false,
+"score": 30,
+"band": "some",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 47 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (0.6% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 47,
+"frames": 48,
+"width": 720,
+"height": 1280,
+"withSound": 1
+},
+"ms": 11146.59999999404,
+"bytes": 670369,
+"format": "other"
+},
+{
+"path": "uni__3.webm",
+"label": "fake",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [],
+"score": null,
+"band": "pending",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 11,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 47 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "2 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": true
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (1.7% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 47,
+"frames": 48,
+"width": 288,
+"height": 512,
+"withSound": 1
+},
+"ms": 10529.799999982119,
+"bytes": 278294,
+"format": "other"
+},
+{
+"path": "uni__4.webm",
+"label": "fake",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [],
+"score": null,
+"band": "pending",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 11,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 48 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "1 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": true
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (2.3% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 48,
+"frames": 48,
+"width": 288,
+"height": 512,
+"withSound": 1
+},
+"ms": 9480.899999976158,
+"bytes": 222120,
+"format": "other"
+},
+{
+"path": "uni__5.webm",
+"label": "fake",
+"source": "uni",
+"set": "unidata-pairs",
+"gemini": true,
+"ok": true,
+"hints": [
+{
+"id": "no_blink",
+"strength": 1
+}
+],
+"score": 19,
+"band": "low",
+"g": {
+"assessment": "no_clear_signs",
+"signs": 0,
+"source": "cloud",
+"escalated": false,
+"score": 14,
+"band": "low",
+"nano": null
+},
+"kind": "video",
+"rows": [
+{
+"title": "Movement",
+"detail": "The picture changes between frames, as a live camera does",
+"ok": true
+},
+{
+"title": "Face in view",
+"detail": "Found in 48 of 48 frames",
+"ok": true
+},
+{
+"title": "Blinks",
+"detail": "0 in 6 s (people usually blink 1\u00e2\u20ac\u201c2 times in 6 s)",
+"ok": false
+},
+{
+"title": "Face shape from frame to frame",
+"detail": "Steady (0.6% of the eye distance)",
+"ok": true
+},
+{
+"title": "Face edge flicker",
+"detail": "Low",
+"ok": true
+},
+{
+"title": "Face position",
+"detail": "Moves smoothly",
+"ok": true
+},
+{
+"title": "Mouth and voice",
+"detail": "Too little speech to compare",
+"ok": true
+}
+],
+"metrics": {
+"facesFound": 48,
+"frames": 48,
+"width": 360,
+"height": 480,
+"withSound": 1
+},
+"ms": 10883.199999988079,
+"bytes": 191233,
+"format": "other"
+}
+]

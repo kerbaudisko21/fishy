@@ -57,6 +57,8 @@ per-attack results, and how to rerun it: [docs/evaluation/report.md](docs/evalua
 | The same pictures sent "through WhatsApp" (1600 px, JPEG 80, no metadata) | 200 + 260 (Gemini: 25 + 25) | 0% / 1% | 44% / 0% | **44% / 0%** |
 | Cloned voices in the wild ([Deepfake-Eval-2024](https://huggingface.co/datasets/xxuan-speech/Deepfake-Eval-2024-audio)) | 100 + 100 (Gemini: 30 + 30) | 50% / 52% (no better than chance) | 47% / 10% | 50% / 27% → **23% / 15%** with the measured weights below |
 | Older TTS and voice conversion ([ASVspoof 2019 LA](https://huggingface.co/datasets/SpeechAntiSpoofingBenchmarks/ASVspoof2019_LA), 2–5 s clips) | 100 + 100 (Gemini: 30 + 30) | 1% / 0% | 27% / 27% (chance) | 27% / 27% |
+| The same 100 pictures with **Gemini Nano on the device** (Chrome, `PREFER_ON_DEVICE`) | 50 + 50 | 18% / 0% | Nano alone 8% / 4%; Nano asked the cloud on 46 of 100 | **40% / 4%** |
+| Face-swapped videos ([UniData sample](https://huggingface.co/datasets/UniDataPro/deepfake-videos-dataset): 5 consumer face swaps, each with its real original) | 5 + 5 | 0% / 0% | 20% / 0% | 20% / 0% |
 
 What this tells us, and what we changed:
 
@@ -77,10 +79,9 @@ What this tells us, and what we changed:
   known flaw of that dataset ([Müller et al. 2021](https://arxiv.org/abs/2106.12914)). Trained on
   one voice dataset and tested on the other it fell to 0.55–0.64, so FISHY uses the measured
   per-sign weights instead.
-- **Not measured:** video calls (the standard face-swap benchmarks need a signed request form; the
-  face tracking's thresholds are literature-based estimates), Gemini Nano on the device (the runs
-  used the cloud model), and the website checks. Intervals are 95% Wilson; the samples are small,
-  so treat single-digit differences as noise.
+- **Gemini Nano is a weak AI-picture detector on its own** (8% caught, 2 of 50 real photos flagged), and the hybrid is what makes it useful: Nano asked the cloud for a second opinion on 46 of 100 pictures, which brought FISHY to 40%. Nano's answers now count for what they were measured to be worth (×2 for "likely AI", almost nothing for "looks clean"), not as much as the cloud model's.
+- **Face swaps from consumer apps keep the original's blinks and movement:** each fake measured the same as its source video on every face-over-time sign, so the laptop can't see them; Gemini caught 1 of 5. "No blink" fired on 3 of 5 real clips too, so it is now shown but not scored. Five pairs is a demonstration, not a benchmark (the standard face-swap benchmarks need a signed request form).
+- **Not measured:** the website checks. Intervals are 95% Wilson; the samples are small, so treat single-digit differences as noise. Every check's calculation, threshold and weight is written out in [docs/checks.md](docs/checks.md).
 
 ## How FISHY uses Firebase AI Logic
 

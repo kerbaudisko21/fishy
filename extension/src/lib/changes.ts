@@ -9,6 +9,18 @@ export interface Change {
 
 export const CHANGES: Change[] = [
   {
+    version: '1.4.0',
+    date: '1 Dec 2026',
+    items: [
+      'Gemini Nano measured on the device: the same 100 benchmark pictures run in Chrome with Nano. Nano alone caught 8% of AI pictures; asking the cloud when unsure (46 of 100) brought FISHY to 40%. Nano’s answers now count for what they were measured to be worth, not as much as the cloud model’s',
+      'Face-swapped videos measured: 5 consumer face swaps, each against its real original. The face-over-time signs read the same on both (the swaps keep the original’s blinks and movement); Gemini caught 1 of 5 with no false alarm. “No blink” is now shown but not scored',
+      'The calculation behind every check, its threshold, its weight and where the weight comes from: docs/checks.md',
+      'Fixed: a portrait or upside-down phone photo could fail against its own camera preview (the preview is stored unrotated); the preview is now compared at every rotation',
+      'Fixed: a QR code linking to a site a few months old counted as a risky QR code; a picture reported by 3 or more people didn’t raise the “reported before” red flag; one JPEG table was scaled differently from libjpeg',
+      'The web page, redesigned: a navbar, one band per job (check, how it works, get FISHY), and the result right under the check',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '29 Nov 2026',
     items: [

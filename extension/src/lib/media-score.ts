@@ -102,10 +102,15 @@ export const HINT_LR: Record<string, number> = {
 };
 
 /** Gemini's reading as a likelihood ratio: its assessment, more with each sign it can point to. */
-export function geminiLR(assessment: string, signs: number, challenge: boolean, kind?: MediaCheck['kind']): number {
+export function geminiLR(assessment: string, signs: number, challenge: boolean, kind?: MediaCheck['kind'], source?: 'on_device' | 'cloud'): number {
   // Voices, measured in FISHY's evaluation (60 clips sent to Gemini): "likely AI" ×2.2, a clean
   // reading ×0.8. Gemini hears cloned voices less reliably than it sees edited pictures.
   if (kind === 'voice') return assessment === 'likely_ai' ? Math.min(3, 2 * 1.2 ** Math.max(0, signs - 1)) : assessment === 'no_clear_signs' ? 0.8 : 1;
+  // Pictures read by Gemini Nano alone (no second opinion), measured on Synthbuster+ in Chrome
+  // with Nano (100 pictures): "likely AI" for 4 of 50 fakes and 2 of 50 real photos (×2), and a
+  // clean reading barely moves the odds (46 of 50 fakes looked clean to Nano). A weaker detector
+  // than the cloud model, so its answer counts for less; the hybrid asks the cloud when unsure.
+  if (kind === 'picture' && source === 'on_device') return assessment === 'likely_ai' || assessment === 'likely_edited' ? 2 : assessment === 'no_clear_signs' ? 0.95 : 1;
   // Pictures, measured on Synthbuster+ (150 Gemini readings, originals and WhatsApp-style JPEGs):
   // "likely AI" for 31 of 75 fakes and 0 of 75 real photos (LR+ ≥ 5 at the 95% bound), a clean
   // reading ×0.6. Capped at 8, so Gemini alone stays "Suspect": "Fishy" needs a second sign.
@@ -139,7 +144,7 @@ export function scoreMedia(item: MediaCheck): MediaScore {
   const details: Factor[] = [];
   if (g) {
     const top = g.signs.slice(0, 3).map((s) => `Gemini ${where}: ${s.sign.replace(/\.$/, '')}${s.where ? ` (${s.where})` : ''}.`);
-    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge, item.kind);
+    const lr = geminiLR(g.assessment, g.signs.length, !!item.challenge, item.kind, g.source);
     const lead =
       top[0] ??
       (g.assessment === 'likely_ai'

@@ -3,7 +3,9 @@
 | Dataset | Real / fake | Fakes caught ("Fishy") | Fakes flagged ("Fishy" or "Suspect") | Real wrongly "Fishy" | Real wrongly flagged | AUC |
 |---|---|---|---|---|---|---|
 | synthbuster (pictures) | 200 / 260 | 16% (41/260; 95% CI 12–21%) | 17% (45/260; 95% CI 13–22%) | 0% (1/200; 95% CI 0–3%) | 0% (1/200; 95% CI 0–3%) | 0.58 |
+| synthbuster-nano (pictures) | 50 / 50 | 16% (8/50; 95% CI 8–29%) | 18% (9/50; 95% CI 10–31%) | 0% (0/50; 95% CI 0–7%) | 0% (0/50; 95% CI 0–7%) | 0.59 |
 | whatsapp-jpeg (pictures) | 200 / 260 | 0% (0/260; 95% CI 0–1%) | 0% (0/260; 95% CI 0–1%) | 0% (1/200; 95% CI 0–3%) | 1% (2/200; 95% CI 0–4%) | 0.49 |
+| unidata-pairs (videos) | 5 / 5 | 0% (0/5; 95% CI 0–43%) | 0% (0/5; 95% CI 0–43%) | 0% (0/5; 95% CI 0–43%) | 0% (0/5; 95% CI 0–43%) | 0.50 |
 | asvspoof (voices) | 100 / 100 | 0% (0/100; 95% CI 0–4%) | 1% (1/100; 95% CI 0–5%) | 0% (0/100; 95% CI 0–4%) | 0% (0/100; 95% CI 0–4%) | 0.51 |
 | df24 (voices) | 100 / 100 | 0% (0/100; 95% CI 0–4%) | 50% (50/100; 95% CI 40–60%) | 0% (0/100; 95% CI 0–4%) | 52% (52/100; 95% CI 42–62%) | 0.55 |
 
@@ -31,6 +33,30 @@
 |---|---|---|---|
 | grid | 0/200 | 4/260 | 6.9 |
 
+**synthbuster-nano: fakes flagged by source** ("Fishy" or "Suspect")
+
+| Source | Flagged |
+|---|---|
+| FLUX.1-dev | 0% (0/4; 95% CI 0–49%) |
+| FLUX.1-schnell | 0% (0/4; 95% CI 0–49%) |
+| SD3-medium | 0% (0/4; 95% CI 0–49%) |
+| dalle2 | 100% (4/4; 95% CI 51–100%) |
+| dalle3 | 0% (0/4; 95% CI 0–49%) |
+| firefly | 100% (4/4; 95% CI 51–100%) |
+| glide | 0% (0/4; 95% CI 0–49%) |
+| imagen3 | 25% (1/4; 95% CI 5–70%) |
+| midjourney-v5 | 0% (0/4; 95% CI 0–49%) |
+| stable-diffusion-1-3 | 0% (0/4; 95% CI 0–49%) |
+| stable-diffusion-1-4 | 0% (0/4; 95% CI 0–49%) |
+| stable-diffusion-2 | 0% (0/3; 95% CI 0–56%) |
+| stable-diffusion-xl | 0% (0/3; 95% CI 0–56%) |
+
+**synthbuster-nano: how often each sign fired**
+
+| Sign | On real files | On fakes | Measured likelihood ratio |
+|---|---|---|---|
+| grid | 0/50 | 1/50 | 3.0 |
+
 **whatsapp-jpeg: fakes flagged by source** ("Fishy" or "Suspect")
 
 | Source | Flagged |
@@ -48,6 +74,12 @@
 | stable-diffusion-1-4 | 0% (0/20; 95% CI 0–16%) |
 | stable-diffusion-2 | 0% (0/20; 95% CI 0–16%) |
 | stable-diffusion-xl | 0% (0/20; 95% CI 0–16%) |
+
+**unidata-pairs: how often each sign fired**
+
+| Sign | On real files | On fakes | Measured likelihood ratio |
+|---|---|---|---|
+| no_blink | 3/5 | 3/5 | 1.0 |
 
 **asvspoof: fakes flagged by source** ("Fishy" or "Suspect")
 
@@ -110,6 +142,26 @@ The same subset scored three ways: the laptop checks alone, Gemini alone ("likel
 | stable-diffusion-2 | 67% (2/3; 95% CI 21–94%) |
 | stable-diffusion-xl | 33% (1/3; 95% CI 6–79%) |
 
+| synthbuster-nano (pictures) | 50 / 50 | 18% (9/50; 95% CI 10–31%) / 0% (0/50; 95% CI 0–7%) | 24% (12/50; 95% CI 14–37%) / 4% (2/50; 95% CI 1–13%) | 16% (8/50; 95% CI 8–29%) | 40% (20/50; 95% CI 28–54%) | 4% (2/50; 95% CI 1–13%) | 0.59 → 0.69 | 0 |
+
+**synthbuster-nano, with Gemini: fakes flagged by source**
+
+| Source | Flagged by FISHY |
+|---|---|
+| FLUX.1-dev | 0% (0/4; 95% CI 0–49%) |
+| FLUX.1-schnell | 0% (0/4; 95% CI 0–49%) |
+| SD3-medium | 0% (0/4; 95% CI 0–49%) |
+| dalle2 | 100% (4/4; 95% CI 51–100%) |
+| dalle3 | 75% (3/4; 95% CI 30–95%) |
+| firefly | 100% (4/4; 95% CI 51–100%) |
+| glide | 75% (3/4; 95% CI 30–95%) |
+| imagen3 | 25% (1/4; 95% CI 5–70%) |
+| midjourney-v5 | 0% (0/4; 95% CI 0–49%) |
+| stable-diffusion-1-3 | 25% (1/4; 95% CI 5–70%) |
+| stable-diffusion-1-4 | 50% (2/4; 95% CI 15–85%) |
+| stable-diffusion-2 | 67% (2/3; 95% CI 21–94%) |
+| stable-diffusion-xl | 0% (0/3; 95% CI 0–56%) |
+
 | whatsapp-jpeg (pictures) | 25 / 25 | 0% (0/25; 95% CI 0–13%) / 0% (0/25; 95% CI 0–13%) | 44% (11/25; 95% CI 27–63%) / 0% (0/25; 95% CI 0–13%) | 0% (0/25; 95% CI 0–13%) | 44% (11/25; 95% CI 27–63%) | 0% (0/25; 95% CI 0–13%) | 0.50 → 0.72 | 0 |
 
 **whatsapp-jpeg, with Gemini: fakes flagged by source**
@@ -130,6 +182,7 @@ The same subset scored three ways: the laptop checks alone, Gemini alone ("likel
 | stable-diffusion-2 | 50% (1/2; 95% CI 9–91%) |
 | stable-diffusion-xl | 0% (0/1; 95% CI 0–79%) |
 
+| unidata-pairs (videos) | 5 / 5 | 0% (0/5; 95% CI 0–43%) / 0% (0/5; 95% CI 0–43%) | 20% (1/5; 95% CI 4–62%) / 0% (0/5; 95% CI 0–43%) | 0% (0/5; 95% CI 0–43%) | 20% (1/5; 95% CI 4–62%) | 0% (0/5; 95% CI 0–43%) | 0.50 → 0.56 | 0 |
 | asvspoof (voices) | 30 / 30 | 0% (0/30; 95% CI 0–11%) / 0% (0/30; 95% CI 0–11%) | 27% (8/30; 95% CI 14–44%) / 27% (8/30; 95% CI 14–44%) | 0% (0/30; 95% CI 0–11%) | 27% (8/30; 95% CI 14–44%) | 27% (8/30; 95% CI 14–44%) | 0.50 → 0.52 | 0 |
 
 **asvspoof, with Gemini: fakes flagged by source**
@@ -152,6 +205,14 @@ The same subset scored three ways: the laptop checks alone, Gemini alone ("likel
 
 | df24 (voices) | 30 / 30 | 30% (9/30; 95% CI 17–48%) / 53% (16/30; 95% CI 36–70%) | 47% (14/30; 95% CI 30–64%) / 10% (3/30; 95% CI 3–26%) | 7% (2/30; 95% CI 2–21%) | 50% (15/30; 95% CI 33–67%) | 27% (8/30; 95% CI 14–44%) | 0.43 → 0.58 | 0 |
 
+## Gemini Nano on the device
+
+Run in Chrome with Gemini Nano available, through Firebase AI Logic's hybrid mode (`PREFER_ON_DEVICE`). Nano reads every picture first; the cloud is asked for a second opinion only when Nano is unsure or the laptop's checks disagree with it.
+
+| Dataset | Real / fake | Nano alone: fakes caught / real flagged | Answered on the device alone | Cloud second opinion asked | Hybrid (final answer): fakes caught / real flagged | FISHY (both): fakes flagged / real flagged |
+|---|---|---|---|---|---|---|
+| synthbuster-nano (pictures) | 50 / 50 | 8% (4/50; 95% CI 3–19%) / 4% (2/50; 95% CI 1–13%) | 54 of 100 | 46 of 100 | 24% (12/50; 95% CI 14–37%) / 4% (2/50; 95% CI 1–13%) | 40% (20/50; 95% CI 28–54%) / 4% (2/50; 95% CI 1–13%) |
+
 ## Calibrating the picture weights
 
 
@@ -159,10 +220,10 @@ The same subset scored three ways: the laptop checks alone, Gemini alone ("likel
 
 | Scored with | AUC hand-set → measured | Hand-set: fakes flagged / real flagged | Measured: fakes flagged / real flagged |
 |---|---|---|---|
-| Laptop signs | 0.50 → **0.50** | 1% (4/520; 95% CI 0–2%) / 0% (0/400; 95% CI 0–1%) | 0% (1/520; 95% CI 0–1%) / 0% (0/400; 95% CI 0–1%) |
-| Laptop signs + Gemini | 0.72 → **0.73** | 43% (32/75; 95% CI 32–54%) / 0% (0/75; 95% CI 0–5%) | 41% (31/75; 95% CI 31–53%) / 0% (0/75; 95% CI 0–5%) |
+| Laptop signs | 0.50 → **0.50** | 1% (5/570; 95% CI 0–2%) / 0% (0/450; 95% CI 0–1%) | 1% (5/570; 95% CI 0–2%) / 0% (0/450; 95% CI 0–1%) |
+| Laptop signs + Gemini | 0.68 → **0.67** | 36% (45/125; 95% CI 28–45%) / 2% (2/125; 95% CI 0–6%) | 35% (44/125; 95% CI 27–44%) / 1% (1/125; 95% CI 0–4%) |
 
-Weights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): grid ×3.9; Gemini: likely_ai ×8.0, no_clear_signs ×0.6, unclear ×2.0
+Weights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): grid ×4.7; Gemini: likely_ai ×8.0, likely_edited ×0.5, no_clear_signs ×0.7, unclear ×3.0
 
 ## Calibrating the voice weights
 
@@ -178,16 +239,20 @@ Weights measured on all files (FISHY ships these rounded, and more conservative 
 
 ### Learned weights (pictures): 5-fold cross-validation
 
-- Hand-set weights AUC: 0.54; learned weights AUC: **0.54** (920 files)
-- At ≤5% false alarms on real files, the learned weights catch 9% (45/520; 95% CI 7–11%) of fakes
+- Hand-set weights AUC: 0.54; learned weights AUC: **0.53** (1020 files)
+- At ≤5% false alarms on real files, the learned weights catch 9% (54/570; 95% CI 7–12%) of fakes
+- Trained on synthbuster, tested on synthbuster-nano: AUC 0.59
 - Trained on synthbuster, tested on whatsapp-jpeg: AUC 0.50
+- Trained on synthbuster-nano, tested on synthbuster: AUC 0.58
+- Trained on synthbuster-nano, tested on whatsapp-jpeg: AUC 0.50
 - Trained on whatsapp-jpeg, tested on synthbuster: AUC 0.42
+- Trained on whatsapp-jpeg, tested on synthbuster-nano: AUC 0.42
 
 | Feature | Weight (log-odds per standard deviation) |
 |---|---|
-| aiLabel | +0.45 |
-| aiTool | +0.44 |
-| grid | +0.30 |
+| aiTool | +0.50 |
+| aiLabel | +0.46 |
+| grid | +0.33 |
 | editedWith | -0.15 |
 
 ### Learned weights (voices): 5-fold cross-validation
