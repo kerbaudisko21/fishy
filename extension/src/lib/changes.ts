@@ -9,6 +9,16 @@ export interface Change {
 
 export const CHANGES: Change[] = [
   {
+    version: '1.4.1',
+    date: '1 Dec 2026',
+    items: [
+      'A voice result never reads as safe: instead of a green “No clear signs”, FISHY says it can’t prove a voice is real and to call them back on a number you already have (a good clone passes the checks, as measured)',
+      'Results lead with the verdict and one reason; the evidence is folded under “See the evidence”, and the weights (×3, ÷2) show only when you open “How is this scored?”',
+      'The web page’s How it works and Get FISHY are ruled rows, like a checklist in a case file',
+      'Tried and not shipped: a longer voice prompt listing what cloned voices give away. On the same 60 real-world clips it caught the same 14 of 30 fakes but flagged 7 of 30 real voices instead of 3',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '1 Dec 2026',
     items: [

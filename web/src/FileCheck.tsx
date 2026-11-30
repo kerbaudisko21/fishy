@@ -220,7 +220,7 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
               <audio controls preload="metadata" src={result.audio} />
             </div>
           )}
-          {result.gemini !== undefined && score?.score !== null && (
+          {result.gemini !== undefined && score?.score !== null && (!voice || fishy) && (
             <span className={`tape ${band}`} aria-hidden="true">
               <span className="tape-band">{Array.from({ length: 6 }, () => STAMP[band]).join('  ·  ')}</span>
             </span>
@@ -228,15 +228,17 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
         </div>
 
         {result.gemini !== undefined ? (
-          <div className={line(2, `verdict ${band}`)}>
-            <span className="verdict-stamp">{STAMP[band]}</span>
-            <h2>{fishy ? 'Something’s fishy.' : look ? 'Take a closer look.' : 'No clear signs.'}</h2>
+          <div className={line(2, `verdict ${voice && !fishy ? 'some' : band}`)}>
+            <span className="verdict-stamp">{voice && !fishy ? 'Voice' : STAMP[band]}</span>
+            <h2>{fishy ? 'Something’s fishy.' : voice ? 'Can’t confirm it’s real.' : look ? 'Take a closer look.' : 'No clear signs.'}</h2>
             <p>
               {fishy
                 ? 'Before you act on it, call the person on a number you already have.'
-                : look
-                  ? 'Not enough to call it fake. Check the signs below, and call the person before you act.'
-                  : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, call the person first.'}
+                : voice
+                  ? 'FISHY can’t prove a voice is real: a good clone passes these checks. If it asks you to act, call them back on a number you already have.'
+                  : look
+                    ? 'Not enough to call it fake. Check the signs below, and call the person before you act.'
+                    : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, call the person first.'}
             </p>
           </div>
         ) : (

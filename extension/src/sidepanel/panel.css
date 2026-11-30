@@ -536,3 +536,7 @@ button.pin-box:focus-visible { outline: 3px solid var(--marker); outline-offset:
   .btn:active, .tile-btn:active, .icon-btn:active, .flag:active, .back:active { transform: none; }
   .meter-fill, .switch, .switch-thumb, .media-stage, .changes-fold summary::after { transition: none; }
 }
+
+/* A voice can't be proven real: said under every voice result that isn't "Fishy". */
+.voice-caution { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--note); color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.voice-caution svg { flex: none; margin-top: 2px; }
