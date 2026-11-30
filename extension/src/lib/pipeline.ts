@@ -1,4 +1,5 @@
 import type { TacticHit, TacticResult } from './ai/tactics';
+import type { Lure } from './checks/lures';
 import type { KnownMatch } from './checks/known';
 import type { RulesConfig } from './rules/engine';
 import type { Evidence, MediaCheck, MessageLine, Signal, Tactic } from './types';
@@ -23,6 +24,8 @@ export interface Findings {
   /** A message was pasted (or sent from a right-click) and read. */
   pasted?: boolean;
   tactics?: TacticResult & { lines: TranscriptLine[] };
+  /** What the message asks for, and what its links look like (checks/lures.ts). */
+  lures?: Lure[];
   /** Accounts, numbers and link domains in the message, matched against the known-scam list. */
   known: KnownMatch[];
   /** Pictures, documents, voice clips, video frames and websites the person chose to check. */
@@ -53,6 +56,13 @@ export function toSignals(f: Findings): Signal[] {
       strength: kinds.length,
     });
   }
+
+  const asks = (f.lures ?? []).filter((l) => l.id !== 'risky_link' && l.id !== 'short_link');
+  if (asks.length) {
+    out.push({ kind: 'scam_lure', step: 'read', source: 'on_device', title: 'What it asks for', detail: `${listWords(asks.map((l) => l.label.toLowerCase())).replace(/^./, (c) => c.toUpperCase())}.`, strength: asks.length });
+  }
+  const link = (f.lures ?? []).find((l) => l.id === 'risky_link' || l.id === 'short_link');
+  if (link) out.push({ kind: 'risky_link', step: 'check', source: 'on_device', title: 'A risky link', detail: `${link.quote}: ${link.label.replace(/^A risky link: /, '').replace(/^./, (c) => c.toLowerCase())}.` });
 
   out.push(...mediaSignals(f.media ?? []));
 

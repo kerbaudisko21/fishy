@@ -2,7 +2,7 @@ import type { CheckItem, ForensicHint, MediaForensics } from '../types';
 import { combineSync, faceVerdict, frameAnomalies, measureFace, pickFrames } from './face-math';
 import { lipSync, lipSyncHint } from './lipsync';
 import { meanDiff, motionOf } from './video-math';
-import { voiceHints, voiceMetrics, voiceMetricsText } from './voice-math';
+import { voiceHints, voiceMetrics, voiceMetricsText, voiceQuality } from './voice-math';
 
 /*
  * The laptop's own measurements of a voice clip or a set of video frames, turned into what the
@@ -30,6 +30,19 @@ export function voiceLab(samples: Float32Array, rate: number, live: boolean): La
   if (m.speechSeconds >= 3) rows.push({ ok: !flagged.has('no_breaths'), title: 'Breaths', detail: `${m.breaths} heard in ${Math.round(m.speechSeconds)} s of speech${live ? ' (call apps often filter them out)' : ''}` });
   if (m.pauseVariation !== null) rows.push({ ok: !flagged.has('even_pauses'), title: 'Rhythm of the pauses', detail: m.pauseVariation < 0.12 ? 'Almost the same length every time' : 'Varies, as in natural speech' });
   if (m.speech < 0.15) rows.push({ ok: true, title: 'Too little speech to measure', detail: 'Record again while the person is talking' });
+  // Voice quality (files only: a call app's own processing on a live call hasn't been measured).
+  // Thresholds and weights measured on 400 labelled clips (Deepfake-Eval-2024, ASVspoof 2019 LA).
+  const vq = live ? null : voiceQuality(samples, rate);
+  if (vq?.jitter != null) {
+    const smooth = vq.jitter < 0.07;
+    if (smooth) hints.push({ id: 'smooth_pitch', strength: 1, text: 'The pitch barely wobbles from one moment to the next. Natural voices have small, constant wobbles; many generated voices are smoother.' });
+    rows.push({ ok: !smooth, title: 'Pitch wobble (jitter)', detail: `${(vq.jitter * 100).toFixed(1)}% between moments${smooth ? ': smoother than most real voices' : ''}` });
+  }
+  if (vq?.hnr != null) {
+    const clean = vq.hnr > 11;
+    if (clean) hints.push({ id: 'clean_voice', strength: 1, text: 'The voice is unusually clean, with almost no breath in it. Generated voices often are; a studio microphone can be too.' });
+    rows.push({ ok: !clean, title: 'Breathiness (harmonics-to-noise)', detail: `${vq.hnr.toFixed(1)} dB${clean ? ': cleaner than most real voices' : ''}` });
+  }
   return {
     hints,
     rows,

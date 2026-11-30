@@ -1,5 +1,6 @@
 ﻿import type { MediaCheck, Signal, Step, Verdict as VerdictT } from '../../lib/types';
-import { ActionGrid, DropZone, RecentChecks, ScamType, WatchPanel } from '../scanner';
+import { ActionGrid, DropZone, RecentChecks, ScamType, WatchOverMe, WatchPanel } from '../scanner';
+import { useAutoWarn } from '../useAutoWarn';
 import { scoreMedia } from '../../lib/media-score';
 import { PARTLY_CHECKED } from '../../lib/ai/fallback';
 import type { WatchState } from '../useAnalysis';
@@ -58,6 +59,7 @@ export function Verdict(p: Props) {
   const { verdict } = p;
   const n = verdict.flags.length;
   const waiting = !p.hasInput;
+  const guard = useAutoWarn();
   // The strongest checked file, voice, video or website: the hero never says "not enough"
   // while a card below says "strong signs".
   const strongest = (p.media ?? [])
@@ -96,10 +98,13 @@ export function Verdict(p: Props) {
     <>
       <section className={`hero ${hero.tone}`} aria-live="polite">
         <div key={`${hero.tone}:${sig}`} className={`hero-body${heroIntro ? ' intro' : ''}`}>
-          <span className="hero-pill">
-            {hero.tone === 'coral' ? Icon.bang(12) : hero.tone === 'green' ? Icon.check(12) : <span className="pulse" />}
-            {hero.pill}
-          </span>
+          {/* Nothing to report while waiting: the headline says it all, no "Ready" badge. */}
+          {!waiting && (
+            <span className="hero-pill">
+              {hero.tone === 'coral' ? Icon.bang(12) : hero.tone === 'green' ? Icon.check(12) : null}
+              {hero.pill}
+            </span>
+          )}
           <h1>{hero.title}</h1>
           <p>{hero.line}</p>
         </div>
@@ -117,6 +122,7 @@ export function Verdict(p: Props) {
           <div className="home">
             <DropZone onFile={p.onFile} disabled={!!p.busy} />
             <ActionGrid onFrame={p.onFrame} onVoice={p.onVoice} onSite={p.onSite} onText={p.onPaste} busy={!!p.busy} />
+            <WatchOverMe on={guard.on} onToggle={() => void guard.toggle()} note={guard.note} />
             <WatchPanel watch={p.watch} onStart={p.onWatch} onStop={p.onStopWatch} disabled={!!p.busy} />
           </div>
         )}

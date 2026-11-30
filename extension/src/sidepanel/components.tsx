@@ -102,7 +102,7 @@ export function Header({
           <span className="brand-word">FISHY</span>
         </span>
         <span className="header-tools">
-          <AiChip />
+          <AiChip onHelp={onSettings} />
           {demo && <span className="demo-tag">Demo</span>}
           {pasted && (
             <span className="live">

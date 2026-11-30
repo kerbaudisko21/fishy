@@ -2,6 +2,11 @@
 const TWO_PART_SUFFIXES = new Set([
   'co.id', 'or.id', 'ac.id', 'go.id', 'web.id', 'my.id', 'biz.id', 'sch.id', 'net.id',
   'co.uk', 'org.uk', 'com.sg', 'com.my', 'com.au', 'co.jp', 'com.hk', 'co.nz', 'com.ph', 'co.th', 'com.vn',
+  // More of the Public Suffix List's common two-part endings (the audit found .com.br treated as one site).
+  'ac.uk', 'gov.uk', 'net.au', 'org.au', 'edu.au', 'gov.au', 'ne.jp', 'or.jp', 'ac.jp', 'com.br', 'net.br', 'org.br', 'com.ar', 'com.mx',
+  'com.co', 'com.pe', 'co.in', 'net.in', 'org.in', 'gov.in', 'ac.in', 'co.za', 'com.tr', 'co.kr', 'or.kr', 'com.tw', 'com.cn', 'net.cn',
+  'org.cn', 'com.pk', 'com.ng', 'com.eg', 'com.sa', 'co.il', 'com.ua', 'com.bd', 'co.ke', 'com.gh', 'gov.my', 'edu.my', 'gov.sg', 'edu.sg',
+  'gov.ph', 'edu.ph', 'ac.th', 'go.th', 'gov.vn', 'edu.vn', 'net.my', 'org.my', 'net.sg', 'org.sg', 'net.ph', 'org.ph', 'net.vn',
 ]);
 
 export function domainOf(address: string): string {
