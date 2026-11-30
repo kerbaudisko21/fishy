@@ -89,9 +89,11 @@ export function qrLab(data: string | null, suppliers: Array<{ name: string; doma
   if (q.kind === 'url') {
     const page: PageFacts = { url: q.url, host: q.host, https: q.url.startsWith('https:'), title: '', text: '', passwordFields: 0, cardFields: 0, otpFields: 0, formHosts: [] };
     const site = siteLab(page, suppliers, extra);
-    const risky = site.hints.filter((h) => h.id !== 'young' || h.strength === 2);
+    // A domain only months old is common for a small shop's poster: only a brand-new one (under 30
+    // days, `young`) counts here. (`young_months` used to be `young` with strength 1, so the old
+    // filter `h.id !== 'young' || h.strength === 2` stopped working when it was renamed.)
     // A link to a plain http page is normal for a poster; only the address tricks count here.
-    const counted = risky.filter((h) => h.id !== 'not_https');
+    const counted = site.hints.filter((h) => h.id !== 'young_months' && h.id !== 'not_https');
     const hints: ForensicHint[] = counted.length
       ? [{ id: 'qr_risky', strength: 2, text: `The QR code leads to ${q.host}: ${counted[0].text.charAt(0).toLowerCase()}${counted[0].text.slice(1)}` }]
       : [];
