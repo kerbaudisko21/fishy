@@ -162,7 +162,7 @@ The same subset scored three ways: the laptop checks alone, Gemini alone ("likel
 | Laptop signs | 0.50 → **0.50** | 1% (4/520; 95% CI 0–2%) / 0% (0/400; 95% CI 0–1%) | 0% (1/520; 95% CI 0–1%) / 0% (0/400; 95% CI 0–1%) |
 | Laptop signs + Gemini | 0.72 → **0.73** | 43% (32/75; 95% CI 32–54%) / 0% (0/75; 95% CI 0–5%) | 41% (31/75; 95% CI 31–53%) / 0% (0/75; 95% CI 0–5%) |
 
-Weights measured on all files (what FISHY ships): grid ×3.9; Gemini: likely_ai ×8.0, no_clear_signs ×0.6, unclear ×2.0
+Weights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): grid ×3.9; Gemini: likely_ai ×8.0, no_clear_signs ×0.6, unclear ×2.0
 
 ## Calibrating the voice weights
 
@@ -174,7 +174,7 @@ Weights measured on all files (what FISHY ships): grid ×3.9; Gemini: likely_ai 
 | Laptop signs | 0.56 → **0.56** | 18% (35/200; 95% CI 13–23%) / 6% (12/200; 95% CI 3–10%) | 12% (23/200; 95% CI 8–17%) / 4% (9/200; 95% CI 2–8%) |
 | Laptop signs + Gemini | 0.59 → **0.63** | 37% (22/60; 95% CI 26–49%) / 20% (12/60; 95% CI 12–32%) | 20% (12/60; 95% CI 12–32%) / 10% (6/60; 95% CI 5–20%) |
 
-Weights measured on all files (what FISHY ships): background_jump ×1.9, empty_silence ×8.0, even_pauses ×1.5, flat_pitch ×1.0, no_breaths ×0.9; Gemini: likely_ai ×2.2, likely_edited ×0.7, no_clear_signs ×0.8, unclear ×0.7
+Weights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): background_jump ×1.9, empty_silence ×8.0, even_pauses ×1.5, flat_pitch ×1.0, no_breaths ×0.9; Gemini: likely_ai ×2.2, likely_edited ×0.7, no_clear_signs ×0.8, unclear ×0.7
 
 ### Learned weights (pictures): 5-fold cross-validation
 

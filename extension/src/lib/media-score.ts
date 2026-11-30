@@ -68,7 +68,7 @@ export const HINT_LR: Record<string, number> = {
   // are set conservatively but not tuned on labelled live deepfake calls, and these signs share one
   // cause (a face swap re-fitting the face every frame), which the 0.8^k damping allows for.
   // None of them alone can make a clean result "Fishy" (media-score.test.ts checks this).
-  no_blink: 1.3, // people blink ~8–21/min (Bentivoglio 1997): P(none in 6 s | real) is ~0.2–0.35 with missed fast blinks; newer swaps blink (cf. Li et al. 2018)
+  no_blink: 1, // measured in FISHY's video check (5 real/fake pairs): no blink in 6 s on 3 of 5 real clips and 3 of 5 face swaps, which keep the original's blinks; shown, not scored
   landmark_jitter: 1.6, // landmark trajectories after alignment separate real and fake (Sun et al. 2021, LRNet); webcam noise and compression shake real faces too
   edge_flicker: 1.8, // the blending boundary is the classic face-swap tell (Li et al. 2020, Face X-ray); hair and motion blur also change at the edge
   face_jump: 1.5, // like `jump`, but measured on the face box

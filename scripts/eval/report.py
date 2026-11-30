@@ -224,7 +224,7 @@ def calibrate(rows, md, hint_lr_old):
         line('Laptop signs + Gemini', old_g, new_g, ys_g)
     full = measure_lrs(rows, hint_ids)
     gfull = measure_lrs([r for r in rows if g_key(r)], g_key)
-    md.append('\nWeights measured on all files (what FISHY ships): ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(full.items())) + '; Gemini: ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(gfull.items())))
+    md.append('\nWeights measured on all files (FISHY ships these rounded, and more conservative where the sample is small; the exact values are in extension/src/lib/media-score.ts): ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(full.items())) + '; Gemini: ' + ', '.join(f'{k} ×{v:.1f}' for k, v in sorted(gfull.items())))
     return full, gfull
 
 

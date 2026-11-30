@@ -121,9 +121,10 @@ describe('the face over time (temporal face analysis) in the score', () => {
   const clean = { assessment: 'no_clear_signs' as const, signs: [], source: 'on_device' as const, model: 'gemini-nano' as const };
   const hint = (id: string) => ({ id, strength: 1 as const, text: id });
 
-  it('weighs each new sign modestly (1.3–2.5)', () => {
+  it('weighs each new sign modestly (1–2.5; "no blink" is shown but not scored, as measured)', () => {
+    expect(HINT_LR.no_blink).toBe(1);
     for (const id of FACE) {
-      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1.3);
+      expect(HINT_LR[id]).toBeGreaterThanOrEqual(1);
       expect(HINT_LR[id]).toBeLessThanOrEqual(2.5);
     }
   });
