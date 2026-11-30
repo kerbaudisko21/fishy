@@ -7,6 +7,7 @@ import overlayScript from '../content/overlay.ts?script';
 import { readPage, siteLab, type PageFacts } from '../lib/checks/site';
 import { scoreMedia } from '../lib/media-score';
 import type { FishyJob } from '../lib/jobs';
+import { NANO_REQUEST } from '../lib/ai/nano-wire';
 import { CAPTURE_REQUEST, OFFSCREEN_TARGET, type CaptureOp, type CaptureReply } from '../lib/offscreen-capture';
 
 const MENU: chrome.contextMenus.CreateProperties[] = [
@@ -88,7 +89,7 @@ async function ensureOffscreen() {
   const have = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT], documentUrls: [chrome.runtime.getURL(OFFSCREEN_URL)] });
   if (have.length) return;
   offscreenReady ??= chrome.offscreen
-    .createDocument({ url: OFFSCREEN_URL, reasons: [chrome.offscreen.Reason.USER_MEDIA, chrome.offscreen.Reason.AUDIO_PLAYBACK], justification: 'Records the call the person asked FISHY to check, and plays its sound back so they keep hearing it.' })
+    .createDocument({ url: OFFSCREEN_URL, reasons: [chrome.offscreen.Reason.USER_MEDIA, chrome.offscreen.Reason.AUDIO_PLAYBACK], justification: 'Records the call the person asked FISHY to check and plays its sound back; runs Gemini Nano for the floating window on sites that block it in frames.' })
     .finally(() => (offscreenReady = null));
   await offscreenReady;
 }
@@ -108,6 +109,25 @@ chrome.runtime.onMessage.addListener((msg: { type?: string; op?: CaptureOp; seco
         return send();
       });
       return r ?? { ok: false, error: 'The recording did not start. Try again.' };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  })().then(reply);
+  return true;
+});
+
+// Gemini Nano for the floating window on a site that blocks it in frames (lib/ai/nano-relay.ts):
+// the offscreen page runs the prompt on this laptop and the answer goes back.
+chrome.runtime.onMessage.addListener((msg: { type?: string; job?: unknown }, sender, reply) => {
+  if (msg?.type !== NANO_REQUEST || sender.id !== chrome.runtime.id || !msg.job) return;
+  void (async () => {
+    try {
+      await ensureOffscreen();
+      const send = () => chrome.runtime.sendMessage({ target: OFFSCREEN_TARGET, nano: msg.job });
+      return (await send().catch(async () => {
+        await new Promise((res) => setTimeout(res, 300));
+        return send();
+      })) ?? { ok: false, error: 'Gemini Nano did not answer.' };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

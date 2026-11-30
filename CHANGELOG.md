@@ -2,6 +2,9 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.7 · 1 Dec 2026
+- Gemini Nano works in the floating window on sites that block it in frames (Gmail, for one): FISHY runs Nano from its hidden page instead, still on this laptop. Before, the badge said "Cloud only" there even with Nano ready
+
 ## 1.4.6 · 1 Dec 2026
 - You keep hearing the call while FISHY checks it from the floating window: the recording now runs in a hidden FISHY page outside the tab, because Chrome mutes everything a tab plays while it is being captured, including FISHY's own playback
 - Longer looks: the voice check listens for 20 seconds (was 10) and the video check watches 10 seconds (was 6), about 80 frames, so blinks, face shake and the voice have more to go on

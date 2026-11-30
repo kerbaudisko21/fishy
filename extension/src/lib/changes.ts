@@ -9,6 +9,13 @@ export interface Change {
 
 export const CHANGES: Change[] = [
   {
+    version: '1.4.7',
+    date: '1 Dec 2026',
+    items: [
+      'Gemini Nano works in the floating window on sites that block it in frames (Gmail, for one): FISHY runs Nano from its hidden page instead, still on this laptop. Before, the badge said “Cloud only” there even with Nano ready',
+    ],
+  },
+  {
     version: '1.4.6',
     date: '1 Dec 2026',
     items: [
