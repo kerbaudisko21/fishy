@@ -59,6 +59,10 @@ export const HINT_LR: Record<string, number> = {
   qr_risky: 6, // scored with the address checks; APWG Q4 2025: 655,673 malicious QR codes in one quarter
   qr_checksum: 10, // rare but strong: sticker scams use valid codes, so a bad CRC means the payload was edited
   qr_name_close: 5, // estimate: a merchant name one or two letters off a known supplier (look-alike payee)
+  qr_crypto: 4, // estimate: crypto is the payment scams prefer (it can't be reversed); FTC Consumer Sentinel reports it among the top payment methods by losses
+  qr_sms: 2, // estimate: premium-SMS and confirmation-code tricks
+  qr_wifi: 1.5, // estimate: an open network from a QR code (evil-twin hotspots)
+  qr_script: 6, // estimate: javascript:/data:/intent: commands have no place in a normal QR code
   qr_redirect: 3, // estimate: QR redirectors and shorteners carry most malicious QR codes (APWG Q4 2025)
   // video
   frozen: 4, // estimate: a still or replayed picture is a real pattern, but network freezes are common
@@ -80,6 +84,8 @@ export const HINT_LR: Record<string, number> = {
   flat_pitch: 1, // measured ×1.0: fired on 1% of real and 1% of fake clips; shown, not counted
   no_breaths: 1, // measured ×0.9: no breath was heard in 49% of REAL clips too; shown, not counted
   even_pauses: 1.5, // measured ×1.5
+  smooth_pitch: 1.8, // measured: jitter < 7% on 31% of real-world fakes vs 16% of real clips (Deepfake-Eval-2024; ASVspoof ×2.7); shipped below both
+  clean_voice: 1.8, // measured: HNR > 11 dB on 9% of real-world fakes vs 4% of real clips (Deepfake-Eval-2024 ×2.0; ASVspoof ×5.2)
   empty_silence: 4, // measured ×8 (11% of fakes, 0 of 200 real files), kept at 4: few cases, and call apps' noise filters do this live (live calls don't count it at all)
   // websites
   unsafe: 60, // Google Web Risk; no published false-positive rate, misses are common ("not listed" proves little)
@@ -87,15 +93,18 @@ export const HINT_LR: Record<string, number> = {
   punycode: 1.2, // Interisle 2025: IDNs are only 0.17% of phishing domains; counts when it imitates a supplier (lookalike)
   form_elsewhere: 6, // estimate
   exfil: 10, // estimate: phishing kits send what is typed to a Telegram bot or webhook (KnowBe4, SonicWall, Cyble)
+  brand_lookalike: 5, // measured on 2,300 phishing vs 1,993 legitimate addresses (scripts/eval/urls.ts): rare on both (0.3% vs 0.1%), so kept modest
+  brand_in_host: 6, // measured ×13.5 (3.7% of 2,300 phishing vs 0.3% of 1,993 legitimate addresses), kept at 6; combosquatting, Kintis et al. 2017
+  brand_homograph: 20, // estimate: other-alphabet letters spelling a brand (ShamFinder, IMC 2019)
   brand_mismatch: 5, // estimate: a supplier named in the title on an address that isn't theirs (Phishpedia-style)
   not_https: 4, // phishing 5–18% without https vs 1–5% of normal browsing (APWG/Fortra, Google): LR+ ~2–10
-  ip_host: 4, // ~2% of phishing URLs use a bare IP; normal browsing rarely does
+  ip_host: 8, // measured: 1.5% of phishing, 0 of 1,993 legitimate addresses (×61, inflated: the legitimate sample is home pages);  // ~2% of phishing URLs use a bare IP; normal browsing rarely does
   young: 12, // Interisle: 57% of phishing domains used within 14 days of registration; ~2% of domains are that new
   young_months: 2, // estimate: under 6 months
   risky_tld_high: 8, // Interisle 2025: .top ~13×, .bond ~42× their share of registrations (capped)
-  risky_tld: 3, // new gTLDs: 11% of registrations, 51% of phishing domains (LR ~4.6)
+  risky_tld: 4, // measured ×7.9 (5.0% of phishing vs 0.6% of legitimate addresses);  // new gTLDs: 11% of registrations, 51% of phishing domains (LR ~4.6)
   free_host: 3, // Interisle 2025: 10 hosting providers carry 89% of subdomain phishing; only with a login or payment form
-  long_host: 1.6, // estimate
+  long_host: 4, // measured ×33 (5.8% of phishing vs 0.2% of legitimate addresses), kept at 4: the legitimate sample is home pages, real browsing has longer addresses
   // reported before
   reported: 5, // one report: only 12–40% of what users report turns out malicious (Proofpoint and others)
   reported_many: 20, // three or more different people reported it

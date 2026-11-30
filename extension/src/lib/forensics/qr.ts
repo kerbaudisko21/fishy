@@ -15,6 +15,11 @@ import { quoteable } from './limits';
 export type QrContent =
   | { kind: 'url'; url: string; host: string }
   | { kind: 'payment'; merchant?: string; city?: string; amount?: string; currency?: string; checksumOk: boolean; raw: string }
+  | { kind: 'crypto'; coin: string; address: string }
+  | { kind: 'sms'; to: string; body: string }
+  | { kind: 'tel'; number: string }
+  | { kind: 'wifi'; ssid: string; open: boolean }
+  | { kind: 'script'; scheme: string }
   | { kind: 'text'; text: string };
 
 /** Reads the first QR code in a picture's pixels, or null. Large pictures should be scaled first. */
@@ -70,6 +75,23 @@ export function classifyQr(data: string): QrContent {
       return { kind: 'payment', merchant: fields['59'] && quoteable(fields['59'], 60), city: fields['60'] && quoteable(fields['60'], 40), amount: fields['54'], currency, checksumOk, raw: text.slice(0, 512) };
     }
   }
+  // Not a link or a QRIS code: what else a QR code can make a phone do.
+  const crypto = /^(bitcoin|ethereum|litecoin|tron|dogecoin|bitcoincash|monero|usdt):\s*([^?\s]+)/i.exec(text);
+  if (crypto) return { kind: 'crypto', coin: crypto[1].toLowerCase(), address: quoteable(crypto[2], 100) };
+  if (/^(bc1[02-9ac-hj-np-z]{20,80}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(text)) return { kind: 'crypto', coin: 'bitcoin', address: text };
+  if (/^0x[0-9a-fA-F]{40}$/.test(text)) return { kind: 'crypto', coin: 'ethereum', address: text };
+  if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(text)) return { kind: 'crypto', coin: 'tron', address: text };
+  const sms = /^(?:sms|smsto|mms|mmsto):\+?([\d\s()-]{3,20})(?:[:?](?:body=)?(.*))?$/is.exec(text);
+  if (sms) return { kind: 'sms', to: sms[1].replace(/\D/g, ''), body: quoteable(decodeURIComponent(sms[2] ?? '').replace(/^body=/i, ''), 160) };
+  const tel = /^tel:\+?([\d\s()-]{3,20})$/i.exec(text);
+  if (tel) return { kind: 'tel', number: tel[1].replace(/\D/g, '') };
+  if (/^WIFI:/i.test(text)) {
+    const ssid = /(?:^|;)S:((?:\\.|[^;])*)/i.exec(text.slice(5))?.[1] ?? '';
+    const type = /(?:^|;)T:([^;]*)/i.exec(text.slice(5))?.[1] ?? '';
+    return { kind: 'wifi', ssid: quoteable(ssid.replace(/\\(.)/g, '$1'), 64), open: !type || /^nopass$/i.test(type) };
+  }
+  const scheme = /^(javascript|data|intent|market|itms-services|file|vbscript):/i.exec(text);
+  if (scheme) return { kind: 'script', scheme: scheme[1].toLowerCase() };
   return { kind: 'text', text: quoteable(text, 200) };
 }
 
@@ -107,6 +129,37 @@ export function qrLab(data: string | null, suppliers: Array<{ name: string; doma
       measured: `A QR code in it links to ${q.host}.`,
       url: q.url,
       host: q.host,
+    };
+  }
+  if (q.kind === 'crypto') {
+    return {
+      hints: [{ id: 'qr_crypto', strength: 2, text: `The QR code asks for a payment in ${q.coin}. Crypto payments can’t be reversed, which is why scams ask for them.` }],
+      rows: [{ ok: false, title: `A ${q.coin} payment address`, detail: `${q.address.slice(0, 10)}…${q.address.slice(-6)}: a payment here can’t be taken back` }],
+      measured: `A QR code in it asks for a ${q.coin} payment.`,
+    };
+  }
+  if (q.kind === 'sms') {
+    return {
+      hints: [{ id: 'qr_sms', strength: 1, text: `The QR code makes your phone send a text to ${q.to}${q.body ? ` saying “${q.body.slice(0, 60)}”` : ''}. A text can sign you up to a paid service or confirm something for a scammer.` }],
+      rows: [{ ok: false, title: 'Sends a text message', detail: `To ${q.to}${q.body ? `: “${q.body.slice(0, 80)}”` : ''}` }],
+      measured: `A QR code in it sends a text message to ${q.to}.`,
+    };
+  }
+  if (q.kind === 'tel') {
+    return { hints: [], rows: [{ ok: true, title: 'Calls a phone number', detail: `${q.number}: check it’s the number you expect before you call` }], measured: `A QR code in it calls ${q.number}.` };
+  }
+  if (q.kind === 'wifi') {
+    return {
+      hints: q.open ? [{ id: 'qr_wifi', strength: 1, text: `The QR code joins your phone to an open Wi-Fi network (“${q.ssid}”). A fake hotspot can watch what you do.` }] : [],
+      rows: [{ ok: !q.open, title: q.open ? 'Joins an open Wi-Fi network' : 'Joins a Wi-Fi network', detail: `“${q.ssid}”${q.open ? ': no password, so anyone could be running it' : ''}` }],
+      measured: `A QR code in it joins the Wi-Fi network "${q.ssid}".`,
+    };
+  }
+  if (q.kind === 'script') {
+    return {
+      hints: [{ id: 'qr_script', strength: 2, text: `The QR code runs a ${q.scheme}: command instead of opening a website. Normal QR codes don’t do that.` }],
+      rows: [{ ok: false, title: `A ${q.scheme}: command`, detail: 'Not a web address: it tries to run something on your phone' }],
+      measured: `A QR code in it is a ${q.scheme}: command.`,
     };
   }
   if (q.kind === 'payment') {

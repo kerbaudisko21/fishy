@@ -2,6 +2,12 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.4 · 1 Dec 2026
+- Voice: two measurements from speech science, pitch jitter and harmonics-to-noise ratio. Generated voices are smoother and cleaner on both test datasets; with them FISHY (with Gemini) flags 43% of real-world cloned voices with 7% of real voices flagged, up from 23% / 15%
+- Websites: the most impersonated brands (Check Point 2026) and Indonesia's banks and e-wallets are built in. FISHY catches near-copies of their addresses, their name inside someone else's address, and look-alike letters from other alphabets (xn-- decoded). Measured on 2,300 live phishing vs 1,993 popular addresses: address checks alone flag 19% of phishing and 1.4% of legitimate sites (was 15% / 3.4%), and the address signs' weights now come from that test
+- QR codes: FISHY now says what any code makes a phone do, and flags crypto payments, text messages, open Wi-Fi networks and script commands
+- More two-part country endings (.com.br, .co.in, .com.tr…) are recognised, so sites there aren't grouped together
+
 ## 1.4.3 · 1 Dec 2026
 - General advice everywhere: no more "Leave the call", "hang up" or "call them back on a number you already have". Every result and scam type says to check with the person or company another way you trust, which fits calls, messages, pictures and websites alike (guarded by a test)
 - The design notes no longer describe the old payment-approval concept (call track, approval page, PIN, "Hold the payment")

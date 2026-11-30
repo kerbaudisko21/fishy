@@ -110,6 +110,11 @@ device (≤ 1600 px, :133–146).
 | **Merchant-name look-alike** | A payee name one or two letters off a known supplier (the EU *Verification of Payee* idea: match / close match / no match). | Normalise: lower-case, drop punctuation and company forms (PT, CV, Tbk, Ltd…) (:151–158). Exact → match; Levenshtein ≤ 2 with both names ≥ 5 characters → close (:160–185). | `qr_name_close` ×5, **estimate**. |
 | **Link in a QR code** | A link gets the website checks of section 9 on its address (no page is opened). | `siteLab` on the URL (:93); every address hint except `not_https` (a poster linking to http is normal) and `young_months` makes one `qr_risky` hint (:96–98). Web Risk listing adds `unsafe` (×60). | `qr_risky` ×6, **lit.** (APWG Q4 2025: 655,673 malicious QR codes in one quarter). |
 | **Redirectors and shorteners** | QR redirect services hide where a code really goes. | Host equals or ends with one of 12 services (scan.page, bit.ly, s.id, …) (:102). | `qr_redirect` ×3, **estimate** after APWG Q4 2025. |
+| **Crypto payment** (1.4.4) | bitcoin:/ethereum:/tron:… links, or a bare BTC (bc1…, 1…, 3…), ETH (0x + 40 hex) or TRON (T + 33) address. | `qr_crypto` ×4, **estimate** (crypto can't be reversed; FTC lists it among top scam payment methods) |
+| **Text message** (1.4.4) | sms:/smsto:/mms: with a number and optional text. | `qr_sms` ×2, **estimate** (premium-SMS and code-confirmation tricks) |
+| **Open Wi-Fi** (1.4.4) | WIFI: with no password (T:nopass or none); a password-protected network is only described. | `qr_wifi` ×1.5, **estimate** (evil-twin hotspots) |
+| **Script or app command** (1.4.4) | javascript:, data:, intent:, market:, itms-services:, file:, vbscript:. | `qr_script` ×6, **estimate** |
+| Phone call | tel: — described (which number), not scored | — |
 
 ---
 
@@ -140,11 +145,20 @@ Frames of 512 samples (32 ms), no overlap; frame level = 20·log₁₀(RMS) dBFS
 | **Breaths** | In the last 0.6 s of each pause: ≥ 2 frames > pause P30 + 6 dB, > −70 dBFS, zero-crossing rate > 0.2 and spectral flatness > 0.2 (noise-like air) (:180–188). Many cloned voices never breathe (Layton et al. 2024). | `no_breaths` if 0 breaths in ≥ 6 s of speech | ×1, **measured** ×0.9 (no breath was heard in 49% of *real* clips): shown, not scored. Not counted on live calls |
 | **Pause variation** | Coefficient of variation σ/μ of pause lengths, ≥ 4 pauses (:161). Some TTS voices pause with metronome regularity. | `even_pauses` if CV < 0.12 | ×1.5, **measured** |
 | Flatness, energy > 4 kHz | Geometric/arithmetic mean of the Hann-windowed power spectrum; high-band bin = 4000·512/rate (:193) | reported to Gemini only | — |
+| **Pitch wobble (jitter)** (1.4.4) | `voiceQuality`: frames of 32 ms, hop 16 ms; voiced if the normalised autocorrelation r = Σx[i]x[i+L] / √(Σx[i]²·Σx[i+L]²) peaks above 0.5 at a lag for 70–400 Hz. Jitter = mean \|T₍ᵢ₎ − T₍ᵢ₋₁₎\| over neighbouring voiced frames ÷ mean T (T = pitch period), ≥ 20 pairs. Natural voices wobble a little from moment to moment; many generated voices are smoother. | `smooth_pitch` if jitter < 7% (files only) | ×1.8, **measured**: 31% of real-world fakes vs 16% of real clips (DF24, ×1.9); ASVspoof ×2.7. AUC of "smoother = fake" 0.68 / 0.65 on the two sets |
+| **Breathiness (HNR)** (1.4.4) | Harmonics-to-noise ratio per voiced frame, 10·log₁₀(r / (1 − r)) with r clipped to [0.01, 0.999]; the median over ≥ 20 voiced frames. A voice with almost no breath noise is unusually clean. | `clean_voice` if HNR > 11 dB (files only) | ×1.8, **measured**: 9% of real-world fakes vs 4% of real (DF24, ×2.0); ASVspoof ×5.2. AUC of "cleaner = fake" 0.58 / 0.72 |
+| Shimmer | The same relative change, for frame loudness (RMS) | not scored: it pointed opposite ways on the two datasets (AUC 0.62 / 0.45) | — |
 
 The voice weights were re-measured in 1.3.0 on 400 labelled clips (ASVspoof 2019 LA and
 Deepfake-Eval-2024, add-one smoothed, 2-fold: tested on clips they weren't measured on). Result:
 false alarms on real voices fell from 26% to 4% (laptop) and from 27% to 15% (with Gemini), at the
 cost of fewer fakes flagged. Voice results are hints.
+
+1.4.4 added jitter and HNR. On the same 400 clips the laptop's voice score went from AUC 0.53–0.57
+to **0.67** on Deepfake-Eval-2024 (37% of fakes flagged, 12% of real) and from 0.51 to **0.73** on
+ASVspoof (16% / 2%). The thresholds were chosen on these clips, so treat this as optimistic; the
+evidence is that both signs point the same way on two independent datasets. Not counted on live
+calls, where a call app's own audio processing hasn't been measured.
 
 ---
 
@@ -214,15 +228,18 @@ the page by `readPage` (:33); only the address goes to the cloud lookups.
 |---|---|---|
 | **Google Web Risk** | Cloud Function lookup of the address (:99–103). "Not listed" is shown but proves little. | `unsafe` ×60, **estimate** (no published FP rate); `alwaysFishy` |
 | **Look-alike of a supplier** | registrable(d): last 2 labels, or 3 for a small list of two-part suffixes (co.id, co.uk, …) (domain.ts:1–18); core = registrable without suffix and punctuation. Match if: same core on a different domain (hyphen added / different ending); or equal after folding look-alike characters rn→m, vv→w, 0→o, 1/l/\|→l, 5→s (:29–31, :72); or Levenshtein(core, supplier core) ≤ 2 with both ≥ 5 characters (:33–45, :73). | `lookalike` ×15, **estimate** |
-| **Punycode** | host has a label starting `xn--` (:116). | `punycode` ×1.2, **lit.** (Interisle 2025: IDNs are only 0.17% of phishing domains) |
-| **Bare IP** | dotted quad or IPv6, not private (:120). | `ip_host` ×4, **lit.** (~2% of phishing URLs) |
+| **Brand near-copy** (1.4.4) | `checks/brands.ts`: 28 brands, the most impersonated in Check Point's 2026 reports plus Indonesia's banks, e-wallets and services, each with its own domains. The address's name (core) is a near-copy of a brand's: equal after folding look-alike characters, or edit distance 1 for names ≥ 6 letters, or one letter doubled. A brand's exact name on another ending (google.de) counts as the brand's own. | `brand_lookalike` ×5, **measured** (0.3% of 2,300 phishing vs 0.1% of 1,993 legitimate addresses; rare, kept modest) |
+| **Brand name inside another address** (1.4.4) | The brand's word as a whole part of the address (split on dots and dashes), or a long word (≥ 6) at the start or end of a part, on a registrable domain that isn't the brand's, its service domains, or a brand top-level domain (cloud.microsoft). Combosquatting (Kintis et al., CCS 2017). | `brand_in_host` ×6, **measured** ×13.5 (3.7% of phishing vs 0.3% of legitimate addresses) |
+| **Look-alike letters spelling a brand** (1.4.4) | xn-- labels decoded (RFC 3492 punycode), then Cyrillic/Greek/accented look-alikes folded to Latin (a subset of Unicode UTS #39 confusables) and compared with each brand's name. | `brand_homograph` ×20, **estimate** (ShamFinder, IMC 2019: >1,500 homographs of the top 1,000 brand domains) |
+| **Punycode** | host has a label starting `xn--` that doesn't spell a known brand. | `punycode` ×1.2, **lit.** (Interisle 2025: IDNs are only 0.17% of phishing domains) |
+| **Bare IP** | dotted quad or IPv6, not private (:120). | `ip_host` ×8, **measured** ×61 (1.5% of phishing, 0 of 1,993 legitimate; inflated, the legitimate sample is home pages) |
 | **No https while asking for secrets** | password, card or OTP/PIN fields on an http page (:124). | `not_https` ×4, **lit.** (phishing 5–18% without https vs 1–5% of browsing: LR+ ≈ 2–10) |
 | **Form posts elsewhere** | a form's action host has another registrable domain, on a page that asks for secrets (:130–134). | `form_elsewhere` ×6, **estimate** |
 | **Exfiltration code** | page scripts (first 20,000 characters each) mention `api.telegram.org/bot`, Discord or Slack webhooks, webhook.site (:55–59). | `exfil` ×10, **estimate** (KnowBe4, SonicWall, Cyble on phishing kits) |
 | **Brand mismatch** | a supplier's name (≥ 4 chars) in the title on an address that isn't theirs and isn't already a look-alike (:153–157). | `brand_mismatch` ×5, **estimate** (Phishpedia-style) |
 | **TLD risk** | 9 worst TLDs (.top, .bond, …) / 13 risky ones (.xyz, .shop, …) (:65–66, :135–142). | `risky_tld_high` ×8 (Interisle 2025: .top ~13×, .bond ~42× their share, capped), `risky_tld` ×3 (new gTLDs: 11% of registrations, 51% of phishing, LR ≈ 4.6), **lit.** |
 | **Free hosting** | 19 free-hosting suffixes, only with a password, card or code field (:68, :143–147). | `free_host` ×3, **lit.** (Interisle 2025: 10 providers carry 89% of subdomain phishing) |
-| **Long host** | ≥ 5 labels or ≥ 3 hyphens (:159). | `long_host` ×1.6, **estimate** |
+| **Long host** | ≥ 5 labels or ≥ 3 hyphens (:159). | `long_host` ×4, **measured** ×33 (5.8% vs 0.2%; inflated for the same reason) |
 | **Domain age** | RDAP via a Cloud Function. < 30 days → `young`; < 180 days → `young_months` (:164–172). | `young` ×12, **lit.** (Interisle: 57% of phishing domains used within 14 days of registration, ~2% of domains are that new); `young_months` ×2, **estimate** |
 
 Gemini also looks at a screenshot of the tab with these measurements (never the page's text):

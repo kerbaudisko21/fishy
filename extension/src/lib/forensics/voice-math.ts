@@ -260,3 +260,92 @@ export function voiceMetricsText(m: VoiceMetrics): string {
     `Spectrum: flatness ${f(m.flatness, 2)}, energy above 4 kHz ${m.highBand === null ? 'not measured' : `${Math.round(m.highBand * 100)}%`}.`,
   ].join(' ');
 }
+
+export interface VoiceQuality {
+  /** Pitch jitter: mean change in pitch period between neighbouring voiced frames, relative to the mean period. */
+  jitter: number | null;
+  /** Shimmer: mean change in loudness (RMS) between neighbouring voiced frames, relative to the mean. */
+  shimmer: number | null;
+  /** Harmonics-to-noise ratio, dB: median over voiced frames of 10·log10(r / (1 − r)), r the normalised autocorrelation at the pitch period. */
+  hnr: number | null;
+  voicedFrames: number;
+}
+
+/**
+ * Voice quality measures from speech science (Praat-style, at frame level): natural voices wobble a
+ * little in pitch (jitter) and loudness (shimmer) from one moment to the next, and carry some
+ * breath noise (lower HNR); synthetic voices are often smoother and cleaner (e.g. Teixeira et al.
+ * 2013 for definitions; jitter/shimmer/HNR as anti-spoofing features in Chaiwongyen et al. 2022).
+ * Frames of 32 ms, hop 16 ms; only clearly voiced frames (70–400 Hz, r > 0.5) count.
+ */
+export function voiceQuality(samples: Float32Array, rate: number): VoiceQuality {
+  const N = Math.round(0.032 * rate);
+  const hop = Math.round(0.016 * rate);
+  const minLag = Math.floor(rate / 400);
+  const maxLag = Math.min(N - 1, Math.ceil(rate / 70));
+  const periods: Array<number | null> = [];
+  const amps: Array<number | null> = [];
+  const hnrs: number[] = [];
+  for (let at = 0; at + N <= samples.length; at += hop) {
+    const f = samples.subarray(at, at + N);
+    let e0 = 0;
+    for (let i = 0; i < N; i++) e0 += f[i] * f[i];
+    if (e0 < 1e-5) {
+      periods.push(null);
+      amps.push(null);
+      continue;
+    }
+    let best = 0;
+    let bestLag = 0;
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      let sum = 0;
+      let e1 = 0;
+      let e2 = 0;
+      for (let i = 0; i + lag < N; i++) {
+        sum += f[i] * f[i + lag];
+        e1 += f[i] * f[i];
+        e2 += f[i + lag] * f[i + lag];
+      }
+      const r = sum / Math.sqrt(e1 * e2 + 1e-12);
+      if (r > best) {
+        best = r;
+        bestLag = lag;
+      }
+    }
+    if (best > 0.5 && bestLag) {
+      // Sub-sample period would be finer; the frame-level change is what's compared, real vs fake.
+      periods.push(bestLag / rate);
+      amps.push(Math.sqrt(e0 / N));
+      const r = Math.min(0.999, Math.max(0.01, best));
+      hnrs.push(10 * Math.log10(r / (1 - r)));
+    } else {
+      periods.push(null);
+      amps.push(null);
+    }
+  }
+  const rel = (v: Array<number | null>) => {
+    let diff = 0;
+    let pairs = 0;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < v.length; i++) {
+      const a = v[i];
+      if (a === null) continue;
+      sum += a;
+      n++;
+      const b = v[i - 1];
+      if (b !== null && b !== undefined) {
+        diff += Math.abs(a - b);
+        pairs++;
+      }
+    }
+    return pairs >= 20 && n ? diff / pairs / (sum / n) : null;
+  };
+  const sorted = [...hnrs].sort((a, b) => a - b);
+  return {
+    jitter: rel(periods),
+    shimmer: rel(amps),
+    hnr: sorted.length >= 20 ? sorted[Math.floor(sorted.length / 2)] : null,
+    voicedFrames: hnrs.length,
+  };
+}

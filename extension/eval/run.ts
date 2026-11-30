@@ -13,7 +13,7 @@ import { grey } from '../src/lib/forensics/video-math';
 import { FACE_W, makeSheet } from '../src/lib/voice';
 import { VOICE_ANALYSIS_SECONDS } from '../src/lib/forensics/limits';
 import { analysePicture } from '../src/lib/forensics/picture';
-import { voiceMetrics } from '../src/lib/forensics/voice-math';
+import { voiceMetrics, voiceQuality } from '../src/lib/forensics/voice-math';
 import { scoreMedia } from '../src/lib/media-score';
 import type { MediaCheck } from '../src/lib/types';
 
@@ -113,6 +113,7 @@ async function voice(e: Entry, bytes: Uint8Array): Promise<Partial<Result>> {
   const samples = (await decodeMono16k(new Blob([bytes.slice()]))).subarray(0, VOICE_ANALYSIS_SECONDS * VOICE_RATE);
   const lab = voiceLab(samples, VOICE_RATE, false);
   const m = voiceMetrics(samples, VOICE_RATE);
+  const vq = voiceQuality(samples, VOICE_RATE);
   const item: MediaCheck & { g?: Result['g'] } = { id: e.path, kind: 'voice', name: e.path, at: '', checks: [], gemini: null, forensics: { hints: lab.hints, rows: lab.rows } };
   const s = scoreMedia(item);
   if (e.gemini) await withGemini(item, () => readVoice(wavFrom(samples), { measured: lab.measured }));
@@ -134,6 +135,9 @@ async function voice(e: Entry, bytes: Uint8Array): Promise<Partial<Result>> {
       pauses: m.pauses,
       flatness: m.flatness,
       highBand: m.highBand,
+      jitter: vq.jitter,
+      shimmer: vq.shimmer,
+      hnr: vq.hnr,
     },
     score: s.score,
     band: s.band,

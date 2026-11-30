@@ -42,7 +42,7 @@ describe('website check on the laptop', () => {
   });
 
   it('flags look-alike letters, bare numbers, and secrets asked without https or sent elsewhere', () => {
-    expect(siteLab(page({ host: 'xn--pypal-4ve.com' }), []).hints.map((h) => h.id)).toContain('punycode');
+    expect(siteLab(page({ host: 'xn--pypal-4ve.com' }), []).hints.map((h) => h.id)).toContain('brand_homograph');
     expect(siteLab(page({ host: '203.0.113.9' }), []).hints.map((h) => h.id)).toContain('ip_host');
     const ids = siteLab(page({ https: false, passwordFields: 1, formHosts: ['collect.evil.example'] }), []).hints.map((h) => h.id);
     expect(ids).toEqual(expect.arrayContaining(['not_https', 'form_elsewhere']));

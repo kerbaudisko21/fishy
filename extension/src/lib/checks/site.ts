@@ -1,5 +1,6 @@
 import type { CheckItem, ForensicHint } from '../types';
 import { quoteable } from '../forensics/limits';
+import { brandTrick } from './brands';
 import { findLookalike, registrable } from './domain';
 
 /*
@@ -113,7 +114,22 @@ export function siteLab(page: PageFacts, suppliers: Array<{ name: string; domain
     rows.push({ ok: true, title: 'A known supplier', detail: `${supplier.name}: ${supplier.domain}` });
   }
 
-  if (/(^|\.)xn--/.test(host)) {
+  // A well-known brand imitated (typo, its name inside another address, or look-alike letters).
+  const brand = look || supplier ? null : brandTrick(host);
+  if (brand?.kind === 'homograph') {
+    hints.push({ id: 'brand_homograph', strength: 2, text: `The address spells ${brand.brand.name}’s name with letters from another alphabet that look the same.` });
+    rows.push({ ok: false, title: `Look-alike letters imitating ${brand.brand.name}`, detail: host });
+  } else if (brand?.kind === 'lookalike') {
+    hints.push({ id: 'brand_lookalike', strength: 2, text: `The address is a near-copy of ${brand.brand.name}’s (${brand.brand.domains[0]}) but isn’t it.` });
+    rows.push({ ok: false, title: `A near-copy of ${brand.brand.name}`, detail: `${reg} vs the real ${brand.brand.domains[0]}` });
+    measured.push(`Imitates ${brand.brand.name} (${brand.brand.domains[0]}): ${reg}.`);
+  } else if (brand?.kind === 'in_host') {
+    hints.push({ id: 'brand_in_host', strength: 2, text: `The address uses the name ${brand.brand.name} but belongs to ${reg}, not to ${brand.brand.name}.` });
+    rows.push({ ok: false, title: `${brand.brand.name}’s name on someone else’s address`, detail: `The site is ${reg}; ${brand.brand.name} is ${brand.brand.domains[0]}` });
+    measured.push(`Uses the name ${brand.brand.name} but the site is ${reg}.`);
+  }
+
+  if (/(^|\.)xn--/.test(host) && brand?.kind !== 'homograph') {
     hints.push({ id: 'punycode', strength: 2, text: 'The address uses letters from another alphabet that look like normal ones, a trick to copy a real address.' });
     rows.push({ ok: false, title: 'Look-alike letters in the address', detail: host });
   }
