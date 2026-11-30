@@ -47,7 +47,7 @@ const STD_LUMA = [
 /** The IJG luminance table at a quality (1–100), natural order: what most software writes. */
 export function ijgLuma(quality: number): number[] {
   const q = Math.min(100, Math.max(1, Math.round(quality)));
-  const s = q < 50 ? 5000 / q : 200 - 2 * q;
+  const s = q < 50 ? Math.floor(5000 / q) : 200 - 2 * q; // whole-number division, as libjpeg does
   return STD_LUMA.map((v) => Math.min(255, Math.max(1, Math.floor((v * s + 50) / 100))));
 }
 

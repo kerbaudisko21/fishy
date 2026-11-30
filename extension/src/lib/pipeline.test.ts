@@ -44,6 +44,14 @@ describe('pipeline', () => {
     expect(parts).toEqual([{ text: 'Pay ' }, { text: 'today, before three', tactic: 'urgency' }, { text: '.' }]);
   });
 
+  it('a picture reported by several people is a red flag, like one reported once', () => {
+    for (const id of ['reported', 'reported_many']) {
+      const f: Findings = { known: [], media: [{ id: 'p', kind: 'picture', name: 'p.jpg', at: '', checks: [], forensics: { hints: [{ id, strength: 2, text: 'Reported.' }], rows: [] } }] };
+      expect(toSignals(f).map((s) => s.kind)).toContain('reported_before');
+      expect(decide(toSignals(f)).level).toBe('fishy');
+    }
+  });
+
   it('gives a clear verdict for a normal message', () => {
     const f: Findings = { pasted: true, tactics: { hits: [], source: 'on_device', model: 'keywords', lines: [] }, known: [] };
     expect(decide(toSignals(f)).level).toBe('clear');
