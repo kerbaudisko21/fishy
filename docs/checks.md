@@ -175,7 +175,7 @@ Grey thumbnails about every 450 ms (labs.ts:99). d_i = mean |frame_i − frame_{
 
 ### The face over time (`forensics/face-math.ts`, `face-track.ts`)
 
-MediaPipe Face Landmarker (478 points, bundled, CPU, on the device) on a 6 s clip at 8 fps
+MediaPipe Face Landmarker (478 points, bundled, CPU, on the device) on a 10 s clip at 8 fps
 (frameMs = 125). Landmarks in pixels. Nothing is judged unless the face is found in ≥ 70% of frames
 (`FACE_LIMITS`, :400); jitter and edges need an eye distance ≥ 18 px. During the hand check
 (`challenge`), lost, shaking or jumping faces are expected and not counted.

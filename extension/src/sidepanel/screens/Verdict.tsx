@@ -164,8 +164,8 @@ export function Verdict(p: Props) {
           <Section title="Check more">
             <div className="tiles">
               <Tile icon={Icon.image(20)} title="A file" detail="Picture, PDF, voice" onClick={p.onPaste} disabled={!!p.busy} />
-              {p.onFrame && <Tile icon={Icon.video(20)} title="The face" detail="Watches 4 s" onClick={p.onFrame} disabled={!!p.busy} />}
-              {p.onVoice && <Tile icon={Icon.mic(20)} title="The voice" detail="10 seconds" onClick={p.onVoice} disabled={!!p.busy} />}
+              {p.onFrame && <Tile icon={Icon.video(20)} title="The face" detail="Watches 10 s" onClick={p.onFrame} disabled={!!p.busy} />}
+              {p.onVoice && <Tile icon={Icon.mic(20)} title="The voice" detail="20 seconds" onClick={p.onVoice} disabled={!!p.busy} />}
               {p.onSite && <Tile icon={Icon.link(20)} title="The website" detail="This tab" onClick={p.onSite} disabled={!!p.busy} />}
             </div>
             <button className="btn secondary small" onClick={p.onNewCheck}>

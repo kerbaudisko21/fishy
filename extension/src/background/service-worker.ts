@@ -7,6 +7,7 @@ import overlayScript from '../content/overlay.ts?script';
 import { readPage, siteLab, type PageFacts } from '../lib/checks/site';
 import { scoreMedia } from '../lib/media-score';
 import type { FishyJob } from '../lib/jobs';
+import { CAPTURE_REQUEST, OFFSCREEN_TARGET, type CaptureOp, type CaptureReply } from '../lib/offscreen-capture';
 
 const MENU: chrome.contextMenus.CreateProperties[] = [
   { id: 'fishy-check-picture', title: 'Check this picture with FISHY', contexts: ['image'] },
@@ -73,6 +74,45 @@ chrome.runtime.onMessage.addListener((msg: { type?: string }, sender) => {
   if (sender.tab?.id === undefined) return;
   if (msg?.type === 'open_panel') void showOverlay(sender.tab.id);
   if (msg?.type === 'check_site') void run({ kind: 'site', tabId: sender.tab.id, pageUrl: sender.tab.url, at: Date.now() });
+});
+
+/* ---------- Capturing the call for the floating window, outside the tab ---------- */
+
+// The floating window is inside the tab it captures, and Chrome mutes everything a captured tab
+// plays, so its playback of the call would be silent. The offscreen page records instead, outside
+// the tab, and plays the call back from there (lib/offscreen-capture.ts).
+const OFFSCREEN_URL = 'src/offscreen/index.html';
+let offscreenReady: Promise<void> | null = null;
+
+async function ensureOffscreen() {
+  const have = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT], documentUrls: [chrome.runtime.getURL(OFFSCREEN_URL)] });
+  if (have.length) return;
+  offscreenReady ??= chrome.offscreen
+    .createDocument({ url: OFFSCREEN_URL, reasons: [chrome.offscreen.Reason.USER_MEDIA, chrome.offscreen.Reason.AUDIO_PLAYBACK], justification: 'Records the call the person asked FISHY to check, and plays its sound back so they keep hearing it.' })
+    .finally(() => (offscreenReady = null));
+  await offscreenReady;
+}
+
+chrome.runtime.onMessage.addListener((msg: { type?: string; op?: CaptureOp; seconds?: number; fps?: number; mask?: unknown }, sender, reply) => {
+  if (msg?.type !== CAPTURE_REQUEST || sender.tab?.id === undefined || sender.id !== chrome.runtime.id) return;
+  const tabId = sender.tab.id;
+  void (async (): Promise<CaptureReply> => {
+    try {
+      await ensureOffscreen();
+      const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+      const job = { target: OFFSCREEN_TARGET, op: msg.op === 'face' ? 'face' : 'voice', streamId, seconds: Math.min(30, Math.max(1, Number(msg.seconds) || 10)), fps: Math.min(15, Math.max(1, Number(msg.fps) || 8)), mask: msg.mask ?? null };
+      // The page may still be loading its script the first time: try once more after a moment.
+      const send = () => chrome.runtime.sendMessage(job) as Promise<CaptureReply | undefined>;
+      const r = await send().catch(async () => {
+        await new Promise((res) => setTimeout(res, 300));
+        return send();
+      });
+      return r ?? { ok: false, error: 'The recording did not start. Try again.' };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  })().then(reply);
+  return true;
 });
 
 /* ---------- Automatic warnings: opt-in, on the laptop only ---------- */
