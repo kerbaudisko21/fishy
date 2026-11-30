@@ -28,19 +28,44 @@ function pixelsOf(source: CanvasImageSource, w: number, h: number) {
   return { canvas, data: ctx.getImageData(0, 0, w, h).data };
 }
 
-/** How different the EXIF thumbnail is from the picture, 0–255 (greyscale mean difference). */
+/** The picture drawn at w×h after turning it by `deg` (0, 90, 180 or 270), as RGBA. */
+function rotatedPixels(source: ImageBitmap, w: number, h: number, deg: number) {
+  const canvas = new OffscreenCanvas(w, h);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate((deg * Math.PI) / 180);
+  const quarter = deg === 90 || deg === 270;
+  ctx.drawImage(source, -(quarter ? h : w) / 2, -(quarter ? w : h) / 2, quarter ? h : w, quarter ? w : h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+/**
+ * How different the EXIF thumbnail is from the picture, 0–255 (greyscale mean difference).
+ * Chrome decodes the picture with its EXIF orientation applied, but the thumbnail is stored as the
+ * sensor saw it: a portrait or upside-down phone photo would otherwise "not match" its own preview.
+ * So the thumbnail is compared with the picture at each rotation, and the closest one counts.
+ */
 async function thumbnailDifference(thumb: Uint8Array, bitmap: ImageBitmap): Promise<{ diff: number; aspect: number } | null> {
   try {
     const t = await createImageBitmap(new Blob([thumb.slice()], { type: 'image/jpeg' }));
     const w = t.width;
     const h = t.height;
     const a = pixelsOf(t, w, h).data;
-    const b = pixelsOf(bitmap, w, h).data;
     t.close();
-    let sum = 0;
-    for (let i = 0; i < a.length; i += 4) sum += Math.abs((a[i] + a[i + 1] + a[i + 2]) / 3 - (b[i] + b[i + 1] + b[i + 2]) / 3);
-    const aspect = Math.abs(w / h - bitmap.width / bitmap.height) / (bitmap.width / bitmap.height);
-    return { diff: sum / (w * h), aspect };
+    const ratio = (x: number, y: number) => Math.abs(w / h - x / y) / (x / y);
+    const upright = ratio(bitmap.width, bitmap.height);
+    const sideways = ratio(bitmap.height, bitmap.width);
+    // Compare at the rotations whose shape fits: 0° and 180°, or 90° and 270°.
+    // A square picture fits every way round.
+    const turns = Math.abs(sideways - upright) < 0.05 ? [0, 90, 180, 270] : sideways < upright ? [90, 270] : [0, 180];
+    let diff = Infinity;
+    for (const deg of turns) {
+      const b = rotatedPixels(bitmap, w, h, deg);
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 4) sum += Math.abs((a[i] + a[i + 1] + a[i + 2]) / 3 - (b[i] + b[i + 1] + b[i + 2]) / 3);
+      diff = Math.min(diff, sum / (w * h));
+    }
+    return { diff, aspect: Math.min(upright, sideways) };
   } catch {
     return null;
   }
