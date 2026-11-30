@@ -83,7 +83,7 @@ export function Verdict(p: Props) {
             { tone: 'navy', ...PARTLY_CHECKED }
           : voiceChecked
             ? // A cloned voice often passes every check (FISHY's evaluation): never green for a voice.
-              { tone: 'navy', pill: 'Voice', title: 'Can’t confirm it’s real.', line: 'FISHY can’t prove a voice is real. If it asks you to act, call them back on a number you already have.' }
+              { tone: 'navy', pill: 'Voice', title: 'Can’t confirm it’s real.', line: 'FISHY can’t prove a voice is real. If it asks you to act, check with them another way you trust.' }
             : { tone: 'green', pill: 'No clear signs', title: 'No clear signs.', line: 'A good fake can pass every check: if it matters, check with them another way.' };
 
   // Motion: the result plays in once per new result; the hero text replays on every change.

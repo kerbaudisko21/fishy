@@ -2,6 +2,10 @@
 
 Each version's build also shows in the extension under **Settings → About** (version, commit, build time and what's new). The same list lives in `extension/src/lib/changes.ts`.
 
+## 1.4.3 · 1 Dec 2026
+- General advice everywhere: no more "Leave the call", "hang up" or "call them back on a number you already have". Every result and scam type says to check with the person or company another way you trust, which fits calls, messages, pictures and websites alike (guarded by a test)
+- The design notes no longer describe the old payment-approval concept (call track, approval page, PIN, "Hold the payment")
+
 ## 1.4.2 · 1 Dec 2026
 - Video check judges the face, not the page: the frames Gemini sees are cropped to the face, and Gemini is told to ignore titles, captions and comments and never to use who someone is or looks like (it had recognised a famous deepfake from the YouTube title)
 - The score shows where it sits: a three-part scale under every result, Looks OK 0–24 · Suspect 25–59 · Fishy 60–100, and "How is this scored?" explains the bands

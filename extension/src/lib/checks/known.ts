@@ -73,7 +73,7 @@ export function candidatesFromText(text: string): Candidate[] {
     const digits = m[0].replace(/\D/g, '');
     if (accountDigits.has(digits)) continue;
     if (digits.length >= 9 && digits.length <= 15 && /^(\+|0|62)/.test(m[0].trim())) {
-      out.push({ kind: 'phone', value: digits, display: `${m[0].trim().slice(0, 8)} •••• ${digits.slice(-4)}`, note: 'Number in the message. To check, call them on a number you already have, not this one.' });
+      out.push({ kind: 'phone', value: digits, display: `${m[0].trim().slice(0, 8)} •••• ${digits.slice(-4)}`, note: 'Number in the message. Don’t use it to check who they are: use contact details you already trust.' });
     }
   }
   for (const m of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {

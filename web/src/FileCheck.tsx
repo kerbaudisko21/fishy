@@ -233,12 +233,12 @@ export function FileCheck({ incoming, findings, onResult }: { incoming?: File | 
             <h2>{fishy ? 'Something’s fishy.' : voice ? 'Can’t confirm it’s real.' : look ? 'Take a closer look.' : 'No clear signs.'}</h2>
             <p>
               {fishy
-                ? 'Before you act on it, call the person on a number you already have.'
+                ? 'Don’t act on it yet. Check with the person another way you trust.'
                 : voice
-                  ? 'FISHY can’t prove a voice is real: a good clone passes these checks. If it asks you to act, call them back on a number you already have.'
+                  ? 'FISHY can’t prove a voice is real: a good clone passes these checks. If it asks you to act, check with them another way you trust.'
                   : look
-                    ? 'Not enough to call it fake. Check the signs below, and call the person before you act.'
-                    : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, call the person first.'}
+                    ? 'Not enough to call it fake. Look at the signs below, and check with the person another way before you act.'
+                    : 'That isn’t proof it’s real: a good fake passes checks. If it asks you to act, check with the person another way first.'}
             </p>
           </div>
         ) : (

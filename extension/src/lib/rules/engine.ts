@@ -26,7 +26,7 @@ export interface RulesConfig {
 }
 
 export const DEFAULT_RULES: RulesConfig = {
-  version: 18,
+  version: 19,
   // A file that says it was made by AI, or names the AI tool, is fishy whatever else is true.
   // So is a face that breaks up when a hand passes in front of it.
   alwaysFishy: ['known_bad_account', 'known_bad_domain', 'unsafe_link', 'ai_label', 'ai_tool', 'liveness_failed'],
@@ -61,19 +61,19 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'Deepfake on a video call, with pressure',
       requires: ['video_signs', 'pressure_tactics'],
       signs: ['Someone you know asks, on video, for something urgent and secret', 'The face shows deepfake signs across frames'],
-      action: 'Leave the call and phone them back on a number you already have.',
+      action: 'Don’t act on what they asked. Check with them another way you trust.',
     },
     {
       name: 'Deepfake video',
       requires: ['video_signs'],
       signs: ['The face changes in ways a real face doesn’t, from frame to frame'],
-      action: 'On a call, ask them to pass a hand slowly across their face and check again. A recorded video isn’t proof: check with the person another way.',
+      action: 'Don’t take it as proof. Check with the person another way you trust; on a live call, ask them to pass a hand slowly across their face.',
     },
     {
       name: 'Real-time face swap',
       requires: ['liveness_failed'],
       signs: ['The face broke up when a hand passed in front of it'],
-      action: 'Don’t act on anything from this call. Phone them back on a number you already have.',
+      action: 'Don’t act on anything they asked. Check with them another way you trust.',
     },
     {
       name: 'Fake camera feed',
@@ -85,19 +85,19 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'Cloned voice, with pressure',
       requires: ['voice_signs', 'pressure_tactics'],
       signs: ['A familiar voice asks for something urgent', 'The voice shows signs of being generated'],
-      action: 'Hang up and call them back on a number you already have.',
+      action: 'Don’t act on it. Check with them another way you trust.',
     },
     {
       name: 'Cloned voice',
       requires: ['voice_signs'],
       signs: ['The voice shows signs of being generated or cut together'],
-      action: 'Ask something only the real person would know, then call them back on a number you already have.',
+      action: 'Don’t act on it yet. Ask something only the real person would know, or check with them another way you trust.',
     },
     {
       name: 'Fake website copying a supplier',
       requires: ['lookalike_site'],
       signs: ['The address is a near-copy of a known supplier’s'],
-      action: 'Close it. Type the supplier’s address yourself, or call them on a number you already have.',
+      action: 'Close it. Type the real address yourself, or check with the company another way you trust.',
     },
     {
       name: 'Phishing or fake website',
@@ -121,7 +121,7 @@ export const DEFAULT_RULES: RulesConfig = {
       name: 'A known scam picture',
       requires: ['reported_before'],
       signs: ['The same picture was reported as a scam by other FISHY users'],
-      action: 'Treat it as fake. Check with the sender another way, on a number you already have.',
+      action: 'Treat it as fake. Check with the sender another way you trust.',
     },
     {
       name: 'Forged document',
